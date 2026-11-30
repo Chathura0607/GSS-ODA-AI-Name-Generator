@@ -608,6 +608,159 @@ export function resolveScopeCategories(
     };
   }
 
+  // Special deterministic rule handler for Beiersdorf Portugal (BEIERSDORF_PT)
+  if (projectScope.id === 'beiersdorf-pt') {
+    // 1. Strict Out-of-Scope Exclusions for Beiersdorf PT:
+
+    // Hair care, Shampoo, Conditioners, Hair treatments (oil, serum), Hair colors
+    if (
+      /\b(shampoo|conditioner|hair conditioner|hair treatment|hair oil|hair serum|hair color|hair dye|hair styling|hair spray|hair gel|hair mousse|hair mask)\b/i.test(
+        combinedText
+      )
+    ) {
+      return {
+        scopeCategory: 'Out of Scope',
+        traxCategory: 'Out of Scope',
+        clientCategory: 'Out of Scope',
+        smartL1: 'Out of Scope',
+        projectScopeName: scopeName,
+        notes: (notes ? notes + '. ' : '') + 'Out of Scope: Shampoos, Conditioners, Hair treatments, and Hair colors are strictly excluded from Beiersdorf PT scope.',
+      };
+    }
+
+    // Cologne (Colongue) & Makeup products (lipstick, mascara, eyeshadow, foundation)
+    if (
+      /\b(cologne|colongue|agua de colonia|colônia|colonia|makeup|make up|lipstick|mascara|eyeliner|eyeshadow|blush|foundation)\b/i.test(
+        combinedText
+      ) &&
+      !/\b(makeup remover|make up remover|removing sheet|bb cream)\b/i.test(combinedText)
+    ) {
+      return {
+        scopeCategory: 'Out of Scope',
+        traxCategory: 'Out of Scope',
+        clientCategory: 'Out of Scope',
+        smartL1: 'Out of Scope',
+        projectScopeName: scopeName,
+        notes: (notes ? notes + '. ' : '') + 'Out of Scope: Cologne and Make up products are strictly excluded from Beiersdorf PT scope.',
+      };
+    }
+
+    // Food, snacks, beverages, alcohol, tobacco
+    if (
+      /\b(ketchup|mayo|pasta|bouillon|soup|noodles|chips|crisps|snack|chocolate|candy|biscuits|cookie|juice|soda|coffee|tea|beer|wine|spirits|whisky|vodka|cigar|cigarette|tobacco|vape)\b/i.test(
+        combinedText
+      )
+    ) {
+      return {
+        scopeCategory: 'Out of Scope',
+        traxCategory: 'Out of Scope',
+        clientCategory: 'Out of Scope',
+        smartL1: 'Out of Scope',
+        projectScopeName: scopeName,
+        notes: (notes ? notes + '. ' : '') + 'Out of Scope: Food, beverages, alcohol, and tobacco are excluded from Beiersdorf PT scope.',
+      };
+    }
+
+    // Oral care & laundry/household cleaning
+    if (
+      /\b(toothpaste|tooth paste|toothbrush|mouthwash|denture|laundry detergent|washing powder|fabric softener|dishwash|bleach|surface cleaner)\b/i.test(
+        combinedText
+      )
+    ) {
+      return {
+        scopeCategory: 'Out of Scope',
+        traxCategory: 'Out of Scope',
+        clientCategory: 'Out of Scope',
+        smartL1: 'Out of Scope',
+        projectScopeName: scopeName,
+        notes: (notes ? notes + '. ' : '') + 'Out of Scope: Oral care and household cleaning products are excluded from Beiersdorf PT scope.',
+      };
+    }
+
+    // 2. In-Scope: Lip Balm & Lip Cream (SMART L1: Lip)
+    if (
+      /\b(lip balm|lip care|lip cream|labello|nivea lip|bálsamo labial|protetor labial)\b/i.test(combinedText) ||
+      clientCat.toLowerCase() === 'lip' ||
+      smartL1Val.toLowerCase() === 'lip' ||
+      smartL1Val.toLowerCase() === 'lip balm'
+    ) {
+      return {
+        scopeCategory: 'LIP',
+        traxCategory: 'Lip Balm',
+        clientCategory: 'LIP',
+        smartL1: 'Lip',
+        projectScopeName: scopeName,
+        notes,
+      };
+    }
+
+    // 3. In-Scope: Men Shaving (After Shave, Shaving Gel, Shaving Foam)
+    if (
+      /\b(after shave|aftershave|pos barba|pós-barba|shaving gel|shaving foam|shave gel|shave foam|espuma de barbear|gel de barbear)\b/i.test(
+        combinedText
+      ) ||
+      (clientCat.toLowerCase() === 'men' && /\b(shav|barb)\b/i.test(combinedText)) ||
+      traxCat.toLowerCase().includes('shaving')
+    ) {
+      return {
+        scopeCategory: 'MEN',
+        traxCategory: 'Shaving Gel & Foam',
+        clientCategory: 'MEN',
+        smartL1: 'Shaving Gel & Foam',
+        projectScopeName: scopeName,
+        notes,
+      };
+    }
+
+    // 4. In-Scope: Deodorants (DEO Spray, Roll-on, Antiperspirant, Body Spray, Perfumes)
+    if (
+      /\b(deodorant|antiperspirant|desodorizante|desodorante|roll-on|roll on|body spray|deo spray|perfume|eau de parfum|eau de toilette)\b/i.test(
+        combinedText
+      ) ||
+      clientCat.toLowerCase() === 'deo' ||
+      traxCat.toLowerCase() === 'apdo' ||
+      smartL1Val.toLowerCase() === 'apdo'
+    ) {
+      return {
+        scopeCategory: 'DEO',
+        traxCategory: 'APDO',
+        clientCategory: 'DEO',
+        smartL1: 'APDO',
+        projectScopeName: scopeName,
+        notes,
+      };
+    }
+
+    // 5. In-Scope: Body Cleansing (Body Wash, Shower Gel, Shower Cream, Soap)
+    // Note: Shampoos and conditioners were filtered out in strict exclusions!
+    if (
+      /\b(body wash|shower gel|shower cream|men's shower|gel de banho|gel de ducha|sabonete|soap bar|beauty soap)\b/i.test(
+        combinedText
+      ) ||
+      clientCat.toLowerCase() === 'body cleansing' ||
+      (traxCat.toLowerCase() === 'bath care' && !/\b(face|hand|facial)\b/i.test(combinedText))
+    ) {
+      return {
+        scopeCategory: 'BODY CLEANSING',
+        traxCategory: 'Bath Care',
+        clientCategory: 'BODY CLEANSING',
+        smartL1: 'Bath Care',
+        projectScopeName: scopeName,
+        notes,
+      };
+    }
+
+    // 6. In-Scope: Face / Body Care (Skincare, Sun, Hand, Face, Men, Feet, Intimate, Talc)
+    return {
+      scopeCategory: 'HAND / BODY / FACE / MEN / SUN',
+      traxCategory: 'Face / Body Care',
+      clientCategory: 'FACE',
+      smartL1: 'Face / Body Care',
+      projectScopeName: scopeName,
+      notes,
+    };
+  }
+
   // Special deterministic rule handler for P&G Poland (PNG_PL) & P&G CR (PNG_CR)
   if (projectScope.id === 'png-pl' || projectScope.id === 'png-cr') {
     // 1. Strict Out-of-Scope Exclusions for PNG_PL / PNG_CR:
