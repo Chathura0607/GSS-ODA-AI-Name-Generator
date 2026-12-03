@@ -3015,6 +3015,269 @@ export function resolveScopeCategories(
     }
   }
 
+  // Special deterministic rule handler for CBC Dairy Israel (CBC_DAIRY_IL)
+  if (projectScope.id === 'cbc-dairy-il') {
+    // 1. Strict Out-of-Scope Exclusions for CBC_Dairy_IL:
+
+    // Non-dairy beverages: Carbonated soft drinks, energy drinks, beer, wine, spirits, champagne, dry coffee/tea, plain water
+    const hasDairyOrJuiceContext =
+      /\b(milk|dairy|yogurt|yoghurt|cheese|cottage|labane|cream|eshel|butter|margarine|tofu|dessert|pudding|mousse|milky|milki|fresh juice|fruit juice|vegetable juice|juice|prigat)\b/i.test(
+        combinedText
+      );
+
+    if (
+      /\b(coca-cola|coke|pepsi|sprite|fanta|7up|schweppes|soda|carbonated|sparkling water|mineral water|energy drink|red bull|monster|xl|beer|ale|lager|wine|champagne|whisky|whiskey|vodka|gin|rum|tequila|alcohol|tobacco|cigarette|cigar|vape)\b/i.test(
+        combinedText
+      ) &&
+      !hasDairyOrJuiceContext
+    ) {
+      return {
+        scopeCategory: 'Out of Scope',
+        traxCategory: 'Out of Scope',
+        clientCategory: 'Out of Scope',
+        smartL1: 'Out of Scope',
+        projectScopeName: scopeName,
+        notes:
+          (notes ? notes + '. ' : '') +
+          'Out of Scope: Soft drinks, energy drinks, alcoholic beverages, water, and tobacco are excluded from CBC_Dairy_IL scope.',
+      };
+    }
+
+    // Personal care, household care, baby diapers, medicines, dry savory snacks/chips
+    if (
+      /\b(shampoo|conditioner|shower gel|body wash|deodorant|antiperspirant|perfume|toothpaste|toothbrush|mouthwash|razor|diaper|pampers|sanitary pad|tampon|laundry detergent|washing powder|fabric softener|dishwash|bleach|toilet cleaner|surface cleaner|medicine|tablet|capsule|syrup|chips|crisps|pretzel|popcorn|pasta|noodles|ketchup|mayonnaise)\b/i.test(
+        combinedText
+      )
+    ) {
+      return {
+        scopeCategory: 'Out of Scope',
+        traxCategory: 'Out of Scope',
+        clientCategory: 'Out of Scope',
+        smartL1: 'Out of Scope',
+        projectScopeName: scopeName,
+        notes:
+          (notes ? notes + '. ' : '') +
+          'Out of Scope: Personal care, household care, medicines, and dry snacks/condiments are excluded from CBC_Dairy_IL scope.',
+      };
+    }
+
+    // 2. Meat Substitute (Tofu) -> Trax: Dairy / Meat Substitute, SMART L1: Meat Substitute
+    if (
+      /\b(tofu|meat substitute|seitan|tempeh|vegan meat|plant-based meat)\b/i.test(combinedText) ||
+      smartL1Val.toLowerCase() === 'meat substitute'
+    ) {
+      return {
+        scopeCategory: 'Dairy / Meat Substitute',
+        traxCategory: 'Dairy / Meat Substitute',
+        clientCategory: 'Dairy',
+        smartL1: 'Meat Substitute',
+        projectScopeName: scopeName,
+        notes,
+      };
+    }
+
+    // 3. Dips & Spreads (Butter And Margarine, Spreads) -> Trax: Dips & Spreads, SMART L1: Dips & Spreads
+    if (
+      (/\b(butter|margarine|lurpak|tara butter|mahma'a|chemah|hummus|tehina|tahini|dip|dips|spread|spreads|chocolate spread|nutella)\b/i.test(
+        combinedText
+      ) &&
+        !/\b(cream cheese|cheese spread)\b/i.test(combinedText)) ||
+      traxCat.toLowerCase() === 'dips & spreads' ||
+      smartL1Val.toLowerCase() === 'dips & spreads' ||
+      clientCat.toLowerCase().includes('butter') ||
+      clientCat.toLowerCase() === 'spreads'
+    ) {
+      const matchedClientCat =
+        /\b(butter|margarine)\b/i.test(combinedText) || clientCat.toLowerCase().includes('butter')
+          ? 'Butter And Margarine'
+          : 'Spreads';
+      return {
+        scopeCategory: 'Dips & Spreads',
+        traxCategory: 'Dips & Spreads',
+        clientCategory: matchedClientCat,
+        smartL1: 'Dips & Spreads',
+        projectScopeName: scopeName,
+        notes,
+      };
+    }
+
+    // 4. Juices (Fresh Juice: Fruit Juices, Vegetable Juice) -> Trax: Juices, SMART L1: Juices
+    if (
+      /\b(juice|juices|fruit juice|vegetable juice|fresh juice|prigat|primor|squeezed|orange juice|apple juice|grapefruit juice|carrot juice|tomato juice)\b/i.test(
+        combinedText
+      ) ||
+      traxCat.toLowerCase() === 'juices' ||
+      smartL1Val.toLowerCase() === 'juices' ||
+      clientCat.toLowerCase() === 'fresh juice'
+    ) {
+      return {
+        scopeCategory: 'Juices',
+        traxCategory: 'Juices',
+        clientCategory: 'Fresh Juice',
+        smartL1: 'Juices',
+        projectScopeName: scopeName,
+        notes,
+      };
+    }
+
+    // 5. Cheese (Cottage, Cream Cheese, Labane, Melted, Salted, Special, White, Yellow)
+    if (
+      /\b(cheese|cheeses|cottage|cottagge|labane|labneh|labaneh|yellow cheese|white cheese|cream cheese|creamy texture|melted cheese|salted cheese|feta|bulgarit|bulgarian cheese|tzfatit|mozzarella|cheddar|gouda|edam|emmental|parmesan|ricotta|mascarpone|camembert|brie|roquefort|noam|emek|gilboa|cheese substitute)\b/i.test(
+        combinedText
+      ) ||
+      traxCat.toLowerCase() === 'cheese' ||
+      smartL1Val.toLowerCase() === 'cheese' ||
+      clientCat.toLowerCase().includes('cheese') ||
+      clientCat.toLowerCase().includes('labane')
+    ) {
+      let cheeseClientCat = 'Cheese';
+      if (/\bcottage\b/i.test(combinedText) || clientCat.toLowerCase().includes('cottage')) {
+        cheeseClientCat = 'Cottage Cheese';
+      } else if (/\b(cream cheese|creamy texture|napoleon|philadelphia|symphonia)\b/i.test(combinedText) || clientCat.toLowerCase().includes('cream cheese')) {
+        cheeseClientCat = 'Cream Cheese / Creamy Texture';
+      } else if (/\b(labane|labneh|labaneh|yogurt cheese)\b/i.test(combinedText) || clientCat.toLowerCase().includes('labane')) {
+        cheeseClientCat = 'Labane / Yogurt Cheese';
+      } else if (/\bmelted\b/i.test(combinedText) || clientCat.toLowerCase().includes('melted')) {
+        cheeseClientCat = 'Melted Cheeses';
+      } else if (/\b(salted|feta|bulgarit|tzfatit|brined)\b/i.test(combinedText) || clientCat.toLowerCase().includes('salted')) {
+        cheeseClientCat = 'Salted Cheeses From Shelf';
+      } else if (/\b(special|brie|camembert|parmesan|roquefort|mozzarella|goat cheese|ricotta|mascarpone)\b/i.test(combinedText) || clientCat.toLowerCase().includes('special')) {
+        cheeseClientCat = 'Special Cheeses Shelf';
+      } else if (/\b(white cheese|gvina levana|soft white)\b/i.test(combinedText) || clientCat.toLowerCase().includes('white cheese')) {
+        cheeseClientCat = 'White Cheeses';
+      } else if (/\b(yellow cheese|hard cheese|emek|noam|gilboa|edam|gouda|cheddar)\b/i.test(combinedText) || clientCat.toLowerCase().includes('yellow cheese')) {
+        cheeseClientCat = 'Yellow Cheeses Shelf';
+      }
+      return {
+        scopeCategory: 'Cheese',
+        traxCategory: 'Cheese',
+        clientCategory: cheeseClientCat,
+        smartL1: 'Cheese',
+        projectScopeName: scopeName,
+        notes,
+      };
+    }
+
+    // 6. Packed Desserts (Delicacies And Desserts: Milky, Dani, Yolko, Mousse, Pudding)
+    if (
+      /\b(dessert|desserts|delicacies|delicacy|milky|milki|dani|yolko|maadan|ma'adan|chocolate pudding|vanilla pudding|dairy pudding|dairy mousse|caramel dessert|bavarian|panna cotta|tiramisu|krembo|choco dessert)\b/i.test(
+        combinedText
+      ) ||
+      traxCat.toLowerCase() === 'packed desserts' ||
+      smartL1Val.toLowerCase() === 'packed desserts' ||
+      clientCat.toLowerCase().includes('delicacies')
+    ) {
+      return {
+        scopeCategory: 'Packed Desserts',
+        traxCategory: 'Packed Desserts',
+        clientCategory: 'Delicacies And Desserts',
+        smartL1: 'Packed Desserts',
+        projectScopeName: scopeName,
+        notes,
+      };
+    }
+
+    // 7. Dairy / Meat Substitute -> SMART L1: Dairy (Milk Substitutes, Sweet Cream, Eshel White Cream, Sour Cream Substitutes)
+    if (
+      /\b(milk substitute|soy milk|oat milk|almond milk|coconut milk|rice milk|alpro drink|tnuva alternative|plant milk|non-dairy milk|sweet cream|whipping cream|cooking cream|heavy cream|shamenet metuka|eshel|gil|sour cream|sour cream substitute|shamenet hamutza)\b/i.test(
+        combinedText
+      ) ||
+      traxCat.toLowerCase().includes('dairy / meat') ||
+      smartL1Val.toLowerCase() === 'dairy' ||
+      clientCat.toLowerCase() === 'milk substitutes' ||
+      clientCat.toLowerCase() === 'sweet cream' ||
+      clientCat.toLowerCase() === 'eshel white cream' ||
+      clientCat.toLowerCase() === 'dairy'
+    ) {
+      let dairyClientCat = 'Dairy';
+      if (/\b(milk substitute|soy milk|oat milk|almond milk|coconut milk|rice milk|plant milk|non-dairy milk|tnuva alternative)\b/i.test(combinedText) || clientCat.toLowerCase().includes('milk substitute')) {
+        dairyClientCat = 'Milk Substitutes';
+      } else if (/\b(sweet cream|whipping cream|cooking cream|shamenet metuka)\b/i.test(combinedText) || clientCat.toLowerCase().includes('sweet cream')) {
+        dairyClientCat = 'Sweet Cream';
+      } else if (/\b(eshel|white cream)\b/i.test(combinedText) || clientCat.toLowerCase().includes('eshel')) {
+        dairyClientCat = 'Eshel White Cream';
+      }
+      return {
+        scopeCategory: 'Dairy / Meat Substitute',
+        traxCategory: 'Dairy / Meat Substitute',
+        clientCategory: dairyClientCat,
+        smartL1: 'Dairy',
+        projectScopeName: scopeName,
+        notes,
+      };
+    }
+
+    // 8. Dairy Drinks (Milk, Milk Drinks, Flavoured Milk Drink, Yoghurt Drinks, Protein Milk Drinks, Jugs, Cups)
+    const isExplicitSpoonableYogurt =
+      (/\b(protein yogurt|protein yoghurt|greek yogurt|bio yogurt)\b/i.test(combinedText) ||
+        traxCat.toLowerCase() === 'yogurt' ||
+        smartL1Val.toLowerCase() === 'yogurt') &&
+      !/\b(drink|drinkable|jug|jugs|bottle)\b/i.test(combinedText);
+
+    if (
+      !isExplicitSpoonableYogurt &&
+      (/\b(yoghurt drink|yogurt drink|drinkable yogurt|drinking yogurt|yoghurt & jugs|yogurt jug|yoghurt bottle|milk drink|flavoured milk|flavored milk|chocolate milk|shoko|iced coffee milk|coffee milk|protein milk|go protein drink|yopro drink|yotvata|milk|fresh milk|whole milk|skim milk|lactose free milk|chalav|kefir|ayran|lben|leben|probiotic drink|actimel)\b/i.test(
+        combinedText
+      ) ||
+        traxCat.toLowerCase() === 'dairy drinks' ||
+        smartL1Val.toLowerCase() === 'dairy drinks' ||
+        clientCat.toLowerCase().includes('milk') ||
+        clientCat.toLowerCase().includes('jugs') ||
+        clientCat.toLowerCase().includes('white cups') ||
+        clientCat.toLowerCase().includes('flavors cups') ||
+        clientCat.toLowerCase().includes('yoghurt drinks'))
+    ) {
+      let drinkClientCat = 'Milk';
+      if (/\b(protein milk|protein drink|pro milk|go protein)\b/i.test(combinedText) || clientCat.toLowerCase().includes('protein milk')) {
+        drinkClientCat = 'Protein Milk Drinks';
+      } else if (/\b(yoghurt drink|yogurt drink|drinkable|actimel|kefir|ayran|lben|leben)\b/i.test(combinedText) || clientCat.toLowerCase().includes('yoghurt drinks')) {
+        drinkClientCat = 'Yoghurt Drinks';
+      } else if (/\b(jug|jugs)\b/i.test(combinedText) || clientCat.toLowerCase().includes('jugs')) {
+        drinkClientCat = 'Yoghurt And Jugs';
+      } else if (/\b(flavoured|flavored|shoko|chocolate milk|vanilla milk|banana milk|coffee milk|strawberry milk|milk drink)\b/i.test(combinedText) || clientCat.toLowerCase().includes('milk drinks')) {
+        drinkClientCat = 'Milk Drinks';
+      } else if (clientCat.toLowerCase().includes('white cups')) {
+        drinkClientCat = 'Yogurt And White Cups';
+      } else if (clientCat.toLowerCase().includes('flavors cups')) {
+        drinkClientCat = 'Yoghurt Flavors Cups / Additions';
+      }
+      return {
+        scopeCategory: 'Dairy Drinks',
+        traxCategory: 'Dairy Drinks',
+        clientCategory: drinkClientCat,
+        smartL1: 'Dairy Drinks',
+        projectScopeName: scopeName,
+        notes,
+      };
+    }
+
+    // 9. Yogurt (Yogurt, Yoghurt, Protein yoghurt)
+    if (
+      /\b(yogurt|yoghurt|protein yogurt|protein yoghurt|danone|activia|muller|müller|yoplait|greek yogurt|bio yogurt|natural yogurt|probiotic yogurt|go yogurt|pro yogurt)\b/i.test(
+        combinedText
+      ) ||
+      traxCat.toLowerCase() === 'yogurt' ||
+      smartL1Val.toLowerCase() === 'yogurt' ||
+      clientCat.toLowerCase().includes('yogurt') ||
+      clientCat.toLowerCase().includes('yoghurt')
+    ) {
+      let yogurtClientCat = 'Yogurt';
+      if (/\bprotein\b/i.test(combinedText) || clientCat.toLowerCase().includes('protein')) {
+        yogurtClientCat = 'Protein yoghurt';
+      } else if (clientCat === 'Yoghurt') {
+        yogurtClientCat = 'Yoghurt';
+      }
+      return {
+        scopeCategory: 'Yogurt',
+        traxCategory: 'Yogurt',
+        clientCategory: yogurtClientCat,
+        smartL1: 'Yogurt',
+        projectScopeName: scopeName,
+        notes,
+      };
+    }
+  }
+
   // General scope resolution (for Kraft Heinz Germany, Diageo IE, Custom scopes)
   const isExplicitOutOfScope =
     scopeCat.toLowerCase() === 'out of scope' ||
