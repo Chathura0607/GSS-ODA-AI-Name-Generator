@@ -761,9 +761,9 @@ export function resolveScopeCategories(
     };
   }
 
-  // Special deterministic rule handler for P&G Poland (PNG_PL) & P&G CR (PNG_CR)
-  if (projectScope.id === 'png-pl' || projectScope.id === 'png-cr') {
-    // 1. Strict Out-of-Scope Exclusions for PNG_PL / PNG_CR:
+  // Special deterministic rule handler for P&G Poland (PNG_PL), P&G CR (PNG_CR) & P&G Hungary (PNG_HU)
+  if (projectScope.id === 'png-pl' || projectScope.id === 'png-cr' || projectScope.id === 'png-hu') {
+    // 1. Strict Out-of-Scope Exclusions for PNG_PL / PNG_CR / PNG_HU:
 
     // General food, snacks, beverages, alcohol, tobacco
     if (
@@ -1055,7 +1055,7 @@ export function resolveScopeCategories(
 
     // Baby Wipes
     if (
-      /\b(baby wipe|baby wipes|chusteczki dla dzieci|chusteczki nawilżane)\b/i.test(combinedText) ||
+      /\b(baby wipe|baby wipes|chusteczki dla dzieci|chusteczki nawilżane|popsitörlő|babapopsitörlő)\b/i.test(combinedText) ||
       clientCat.toLowerCase() === 'baby wipes' ||
       smartL1Val.toLowerCase() === 'baby wipes'
     ) {
@@ -1071,7 +1071,7 @@ export function resolveScopeCategories(
 
     // Surface Care
     if (
-      /\b(bathroom cleaner|shower cleaner|carpet cleaner|toilet cleaner|wall cleaner|glass cleaner|mirror cleaner|wet cleaning wipes|floor cleaner|kitchen cleaner|surface cleaner|flash|mr proper|mr. proper|cif|ajax|domestos|bref|viakal|cillit bang)\b/i.test(
+      /\b(bathroom cleaner|shower cleaner|carpet cleaner|toilet cleaner|wall cleaner|glass cleaner|mirror cleaner|wet cleaning wipes|floor cleaner|kitchen cleaner|surface cleaner|flash|mr proper|mr. proper|cif|ajax|domestos|bref|viakal|cillit bang|felület tisztító|felülettisztító|wc tisztító|ablaktisztító)\b/i.test(
         combinedText
       ) ||
       clientCat.toLowerCase() === 'surface care' ||
@@ -1089,10 +1089,10 @@ export function resolveScopeCategories(
 
     // AP/DO (Male) - Old Spice, Gillette Men, etc.
     if (
-      (/\b(deodorant|antiperspirant|deo spray|deo stick|roll-on|deo roll on|deo gel|deo pack)\b/i.test(combinedText) ||
+      (/\b(deodorant|antiperspirant|deo spray|deo stick|roll-on|deo roll on|deo gel|deo pack|dezodor)\b/i.test(combinedText) ||
         traxCat.toLowerCase() === 'apdo' ||
         clientCat.toLowerCase().includes('ap/do')) &&
-      (/\b(men|male|man|old spice|gillette)\b/i.test(combinedText) || !/\b(female|women|lady|ladies)\b/i.test(combinedText))
+      (/\b(men|male|man|old spice|gillette)\b/i.test(combinedText) || !/\b(female|women|lady|ladies|női)\b/i.test(combinedText))
     ) {
       return {
         scopeCategory: 'AP/DO (Male)',
@@ -1106,7 +1106,7 @@ export function resolveScopeCategories(
 
     // Paste (Toothpaste)
     if (
-      /\b(toothpaste|tooth paste|blend-a-med|blendamed|oral-b paste|colgate|sensodyne|parodontax)\b/i.test(combinedText) ||
+      /\b(toothpaste|tooth paste|blend-a-med|blendamed|oral-b paste|colgate|sensodyne|parodontax|fogkrém)\b/i.test(combinedText) ||
       clientCat.toLowerCase() === 'paste' ||
       smartL1Val.toLowerCase() === 'toothpaste'
     ) {
@@ -1122,13 +1122,13 @@ export function resolveScopeCategories(
 
     // Denture (Adhesive, Cream, Cleansers)
     if (
-      /\b(denture adhesive|denture cream|denture cleanser|denture cleansers|fixodent|corega|polident)\b/i.test(combinedText) ||
+      /\b(denture adhesive|denture cream|denture cleanser|denture cleansers|fixodent|corega|polident|műfogsor)\b/i.test(combinedText) ||
       clientCat.toLowerCase() === 'denture' ||
       smartL1Val.toLowerCase() === 'denture'
     ) {
       return {
         scopeCategory: 'Denture',
-        traxCategory: projectScope.id === 'png-cr' ? 'Toothpaste' : 'Mouthwash & Denture Cleansers',
+        traxCategory: projectScope.id === 'png-cr' || projectScope.id === 'png-hu' ? 'Toothpaste' : 'Mouthwash & Denture Cleansers',
         clientCategory: 'Denture',
         smartL1: 'Denture',
         projectScopeName: scopeName,
@@ -1138,7 +1138,7 @@ export function resolveScopeCategories(
 
     // Power Oral Care (POC) - Electric Toothbrush / Refill
     if (
-      /\b(electric toothbrush|electric brush|rechargeable toothbrush|toothbrush refill|oral-b io|oral-b pro|vitality|crossaction refill|flossaction refill|precision clean)\b/i.test(
+      /\b(electric toothbrush|electric brush|rechargeable toothbrush|toothbrush refill|oral-b io|oral-b pro|vitality|crossaction refill|flossaction refill|precision clean|elektromos fogkefe|pótfej)\b/i.test(
         combinedText
       ) ||
       clientCat.toLowerCase().includes('power oral') ||
@@ -1156,8 +1156,8 @@ export function resolveScopeCategories(
 
     // Manual Oral Care (MOC) - Manual Toothbrush
     if (
-      /\b(manual toothbrush|toothbrush|tooth brush)\b/i.test(combinedText) &&
-      !/\b(electric|power|battery|rechargeable)\b/i.test(combinedText)
+      /\b(manual toothbrush|toothbrush|tooth brush|fogkefe)\b/i.test(combinedText) &&
+      !/\b(electric|power|battery|rechargeable|elektromos)\b/i.test(combinedText)
     ) {
       return {
         scopeCategory: 'Manual Oral Care (MOC)',
@@ -1171,7 +1171,7 @@ export function resolveScopeCategories(
 
     // Manual Oral Care (MOC) - Mouthwash & Floss
     if (
-      /\b(mouthwash|mouth wash|mouth rinse|dental floss|floss)\b/i.test(combinedText) ||
+      /\b(mouthwash|mouth wash|mouth rinse|dental floss|floss|szájvíz|fogselyem)\b/i.test(combinedText) ||
       smartL1Val.toLowerCase().includes('mouthwash')
     ) {
       return {
@@ -1186,9 +1186,9 @@ export function resolveScopeCategories(
 
     // Personal Cleansing (Male)
     if (
-      (/\b(body wash|shower gel|shower cream|gel mousse|men shower)\b/i.test(combinedText) ||
+      (/\b(body wash|shower gel|shower cream|gel mousse|men shower|tusfürdő)\b/i.test(combinedText) ||
         clientCat.toLowerCase().includes('personal cleansing')) &&
-      (/\b(men|male|man|old spice)\b/i.test(combinedText) || !/\b(female|women|lady|ladies)\b/i.test(combinedText))
+      (/\b(men|male|man|old spice)\b/i.test(combinedText) || !/\b(female|women|lady|ladies|női)\b/i.test(combinedText))
     ) {
       return {
         scopeCategory: 'Personal Cleansing (Male)',
@@ -1202,7 +1202,7 @@ export function resolveScopeCategories(
 
     // Hair (SH/CND/TRT)
     if (
-      /\b(shampoo|conditioner|dry shampoo|hair oil|hair mask|hair cream|hair spray|leave-in|head & shoulders|pantene|herbal essences)\b/i.test(
+      /\b(shampoo|conditioner|dry shampoo|hair oil|hair mask|hair cream|hair spray|leave-in|head & shoulders|pantene|herbal essences|sampon|hajbalzsam|hajlakk)\b/i.test(
         combinedText
       ) ||
       clientCat.toLowerCase().includes('hair') ||
@@ -1220,7 +1220,7 @@ export function resolveScopeCategories(
 
     // Cosmetics Shave Care Male & Female (Pre shave, after shave, beard care, Satin Care)
     if (
-      /\b(pre shave|after shave|aftershave|shaving gel|shaving foam|shave gel|shave foam|beard care|beard oil|beard balm|satin care)\b/i.test(
+      /\b(pre shave|after shave|aftershave|shaving gel|shaving foam|shave gel|shave foam|beard care|beard oil|beard balm|satin care|borotvahab|borotvazselé|arcszesz)\b/i.test(
         combinedText
       ) ||
       clientCat.toLowerCase().includes('shave care') ||
@@ -1238,7 +1238,7 @@ export function resolveScopeCategories(
 
     // Female B&R (Female Blades & Razors)
     if (
-      /\b(venus|female razor|female blade|female blades|women razor|women razors|ladies razor|female trimmer)\b/i.test(
+      /\b(venus|female razor|female blade|female blades|women razor|women razors|ladies razor|female trimmer|női borotva)\b/i.test(
         combinedText
       ) ||
       clientCat.toLowerCase().includes('female b&r') ||
@@ -1256,7 +1256,7 @@ export function resolveScopeCategories(
 
     // Male B&R (Male Blades & Razors)
     if (
-      /\b(razor|razors|blade|blades|gillette|mach3|fusion|skin guard|skinguard|styler|shaver|trimmer|beard trimmer|double edge)\b/i.test(
+      /\b(razor|razors|blade|blades|gillette|mach3|fusion|skin guard|skinguard|styler|shaver|trimmer|beard trimmer|double edge|borotva|borotvapenge)\b/i.test(
         combinedText
       ) ||
       clientCat.toLowerCase().includes('male b&r') ||
@@ -1274,7 +1274,7 @@ export function resolveScopeCategories(
 
     // Diapers
     if (
-      /\b(diaper|diapers|pampers|pull-up|pull up|splashers|bedwetting|swimming diaper|pieluszki|pieluchomajtki)\b/i.test(
+      /\b(diaper|diapers|pampers|pull-up|pull up|splashers|bedwetting|swimming diaper|pieluszki|pieluchomajtki|pelenka|bugyipelenka)\b/i.test(
         combinedText
       ) ||
       clientCat.toLowerCase() === 'diapers' ||
@@ -1292,7 +1292,7 @@ export function resolveScopeCategories(
 
     // Menstrual Care (Pads & Liners, Tampons)
     if (
-      /\b(pad|pads|liner|liners|pantiliner|pantiliners|tampon|tampons|menstrual|always|tampax|podpaski|wkładki)\b/i.test(
+      /\b(pad|pads|liner|liners|pantiliner|pantiliners|tampon|tampons|menstrual|always|tampax|podpaski|wkładki|egészségügyi betét|tisztasági betét)\b/i.test(
         combinedText
       ) ||
       clientCat.toLowerCase() === 'menstrual care' ||
@@ -1310,7 +1310,7 @@ export function resolveScopeCategories(
 
     // Auto Dish (Dishwasher Detergent / Tablets / Gel)
     if (
-      /\b(dishwasher tablet|dishwasher tabs|dishwasher capsules|dishwasher pods|auto dish|dishwash booster|dishwasher powder|fairy platinum|finish tabs|finish quantum)\b/i.test(
+      /\b(dishwasher tablet|dishwasher tabs|dishwasher capsules|dishwasher pods|auto dish|dishwash booster|dishwasher powder|fairy platinum|finish tabs|finish quantum|mosogatókapszula|mosogatótabletta)\b/i.test(
         combinedText
       ) ||
       clientCat.toLowerCase() === 'auto dish' ||
@@ -1328,7 +1328,7 @@ export function resolveScopeCategories(
 
     // Hand Dish (Manual Dishwashing Liquid / Gel / Foam)
     if (
-      /\b(fairy|dishwashing liquid|dish soap|manual dish|dishwashing bar|dishwashing gel|dishwashing foam|dishwashing paste|płyn do naczyń)\b/i.test(
+      /\b(fairy|dishwashing liquid|dish soap|manual dish|dishwashing bar|dishwashing gel|dishwashing foam|dishwashing paste|płyn do naczyń|mosogatószer)\b/i.test(
         combinedText
       ) ||
       clientCat.toLowerCase() === 'hand dish' ||
@@ -1346,16 +1346,17 @@ export function resolveScopeCategories(
 
     // Fabric Enhancers (Softeners, scent beads, concentrates)
     if (
-      /\b(fabric softener|fabric conditioner|lenor|scent booster|beads perfume|unstoppables|płyn do płukania|softlan|silan)\b/i.test(
+      /\b(fabric softener|fabric conditioner|lenor|scent booster|beads perfume|unstoppables|płyn do płukania|softlan|silan|öblítő|oblito)\b/i.test(
         combinedText
       ) ||
-      clientCat.toLowerCase() === 'fabric enhancers' ||
+      clientCat.toLowerCase().startsWith('fabric enhancer') ||
       smartL1Val.toLowerCase() === 'fabric enhancer'
     ) {
+      const fabricClientCat = projectScope.id === 'png-pl' ? 'Fabric Enhancers' : 'Fabric Enhancer';
       return {
-        scopeCategory: 'Fabric Enhancers',
+        scopeCategory: fabricClientCat,
         traxCategory: 'Fabric Freshener & Ironing',
-        clientCategory: 'Fabric Enhancers',
+        clientCategory: fabricClientCat,
         smartL1: 'Fabric Enhancer',
         projectScopeName: scopeName,
         notes,
@@ -1364,16 +1365,16 @@ export function resolveScopeCategories(
 
     // Laundry (Detergent powder, liquid, capsules/pods)
     if (
-      /\b(ariel|vizir|tide|persil|laundry detergent|washing powder|liquid detergent|capsule detergent|washing pods|washing capsules|washing gel|washing nuts|light duty detergent|proszek do prania|kapsułki do prania)\b/i.test(
+      /\b(ariel|vizir|tide|persil|laundry detergent|washing powder|liquid detergent|capsule detergent|washing pods|washing capsules|washing gel|washing nuts|light duty detergent|proszek do prania|kapsułki do prania|mosószer|mosókapszula|mosógél)\b/i.test(
         combinedText
       ) ||
       clientCat.toLowerCase() === 'laundry' ||
       smartL1Val.toLowerCase() === 'laundry care'
     ) {
       let laundryTrax = 'Laundry Washing Liquids Fabric Conditioners';
-      if (/\b(capsule|capsules|pod|pods|tablet|tablets)\b/i.test(combinedText)) {
+      if (/\b(capsule|capsules|pod|pods|tablet|tablets|mosókapszula)\b/i.test(combinedText)) {
         laundryTrax = 'Laundry Capsules, Tablets & Pods';
-      } else if (/\b(powder|proszek)\b/i.test(combinedText)) {
+      } else if (/\b(powder|proszek|mosópor)\b/i.test(combinedText)) {
         laundryTrax = 'Laundry Washing Powder';
       }
       return {

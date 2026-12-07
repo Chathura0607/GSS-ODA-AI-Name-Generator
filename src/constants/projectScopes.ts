@@ -2651,6 +2651,20 @@ export const PNG_CR_SCOPE: ProjectScope = {
   ],
 };
 
+export const PNG_HU_SCOPE: ProjectScope = {
+  ...PNG_CR_SCOPE,
+  id: 'png-hu',
+  name: 'PNG_HU Project Scope',
+  clientName: 'P&G Hungary (Procter & Gamble)',
+  country: 'Hungary',
+  description:
+    'Official Project Scope Matrix for P&G Hungary / PNG_HU (Laundry, Fabric Enhancer, Menstrual Care, Diapers, Male B&R, Female B&R, Cosmetics Shave Care Male & Female, Hair (SH/CND/TRT), Personal Cleansing (Male), Surface Care, Baby Wipes, Air Care, AP/DO (Male), Manual Oral Care (MOC), Power Oral Care (POC), Multi Category Gift Pack, Hand Dish, Auto Dish, Paste, and Denture).',
+  rules: PNG_CR_SCOPE.rules.map(rule => ({
+    ...rule,
+    id: rule.id.replace(/^png-cr-/, 'png-hu-'),
+  })),
+};
+
 export const PEPSI_DE_SCOPE: ProjectScope = {
   id: 'pepsi-de',
   name: 'Pepsi Germany (Pepsi DE) Project Scope',
@@ -3901,6 +3915,7 @@ export const JDE_SPAIN_SCOPE: ProjectScope = {
 };
 
 export const DEFAULT_PROJECT_SCOPES: ProjectScope[] = [
+  PNG_HU_SCOPE,
   CBC_DAIRY_IL_SCOPE,
   BEIERSDORF_PT_SCOPE,
   PNG_CR_SCOPE,
