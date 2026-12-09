@@ -32,6 +32,7 @@ interface LoginScreenProps {
 }
 
 const SUPPORTED_SCOPES = [
+  { name: 'Beiersdorf CZ', tag: 'Face, Body & Sun Care', color: 'from-blue-600/20 to-indigo-600/20 text-sky-300 border-sky-500/30' },
   { name: 'P&G Hungary', tag: 'Laundry & Home & Care', color: 'from-emerald-600/20 to-teal-600/20 text-teal-300 border-teal-500/30' },
   { name: 'CBC Dairy IL', tag: 'Cheese, Dairy & Juices', color: 'from-blue-600/20 to-cyan-600/20 text-cyan-300 border-cyan-500/30' },
   { name: 'Beiersdorf PT', tag: 'Personal & Skin Care', color: 'from-blue-600/20 to-indigo-600/20 text-blue-300 border-blue-500/30' },

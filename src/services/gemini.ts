@@ -608,6 +608,153 @@ export function resolveScopeCategories(
     };
   }
 
+  // Special deterministic rule handler for Beiersdorf Czech Republic (BDF_CZ)
+  if (projectScope.id === 'bdf-cz') {
+    // 1. Strict Out-of-Scope Exclusions for BDF_CZ:
+
+    // Foam Bath, Bar Soap, Hand Wash / Liquid Soap, Intimate Wash
+    if (
+      /\b(foam bath|bubble bath|pěna do koupele|bar soap|soap bar|tuhé mýdlo|hand wash|liquid soap|tekuté mýdlo|hand soap|intimate wash|intimate gel|intimate hygiene|intimní)\b/i.test(
+        combinedText
+      ) &&
+      !/\bfacial cleansing bar\b/i.test(combinedText)
+    ) {
+      return {
+        scopeCategory: 'Out of Scope',
+        traxCategory: 'Out of Scope',
+        clientCategory: 'Out of Scope',
+        smartL1: 'Out of Scope',
+        projectScopeName: scopeName,
+        notes:
+          (notes ? notes + '. ' : '') +
+          'Out of Scope: Foam Bath, Bar Soap, Hand Wash / Liquid Soap, and Intimate Wash are strictly excluded from BDF_CZ scope.',
+      };
+    }
+
+    // Kid's Lotion Cream & Spray, Kid's Shower Gel, and all Baby products (except suncream / sunscreen!)
+    const isSunscreenProduct =
+      /\b(suncream|sun cream|sunscreen|sun lotion|sun spray|sun milk|spf|opalovací|opalovaci|sluneční|ochrana proti slunci)\b/i.test(
+        combinedText
+      );
+    const isBabyOrKidsProduct =
+      /\b(baby|babies|kid|kids|kid's|child|children|dětský|dětská|dětské|pro děti|kojeneck)\b/i.test(combinedText);
+
+    if (isBabyOrKidsProduct && !isSunscreenProduct) {
+      return {
+        scopeCategory: 'Out of Scope',
+        traxCategory: 'Out of Scope',
+        clientCategory: 'Out of Scope',
+        smartL1: 'Out of Scope',
+        projectScopeName: scopeName,
+        notes:
+          (notes ? notes + '. ' : '') +
+          "Out of Scope: Kid's Lotion Cream & Spray, Kid's Shower Gel, and all Baby products (except Kid's Suncream) are strictly excluded from BDF_CZ scope.",
+      };
+    }
+
+    // Hair Care (Shampoo, Conditioner, Hair Treatments, Hair Colors/Styling), Oral Care, Household Cleaning, Food/Beverages/Tobacco
+    if (
+      /\b(shampoo|conditioner|šampon|kondicionér|hair color|hair dye|hair spray|hair gel|hair oil|hair serum|toothpaste|toothbrush|mouthwash|denture|laundry detergent|washing powder|fabric softener|dishwash|bleach|surface cleaner|chips|crisps|snack|chocolate|candy|biscuit|soda|cola|beer|wine|spirits|coffee|tea|tobacco|cigarette|vape)\b/i.test(
+        combinedText
+      )
+    ) {
+      return {
+        scopeCategory: 'Out of Scope',
+        traxCategory: 'Out of Scope',
+        clientCategory: 'Out of Scope',
+        smartL1: 'Out of Scope',
+        projectScopeName: scopeName,
+        notes:
+          (notes ? notes + '. ' : '') +
+          'Out of Scope: Hair care (shampoo/conditioner), oral care, household cleaning, food, beverages, and tobacco are excluded from BDF_CZ scope.',
+      };
+    }
+
+    // 2. In-Scope: LIP (Lip Balm)
+    if (
+      /\b(lip balm|lip care|labello|nivea lip|balzám na rty)\b/i.test(combinedText) ||
+      clientCat.toLowerCase() === 'lip' ||
+      traxCat.toLowerCase() === 'lip balm' ||
+      smartL1Val.toLowerCase() === 'lip balm'
+    ) {
+      return {
+        scopeCategory: 'LIP',
+        traxCategory: 'Lip Balm',
+        clientCategory: 'LIP',
+        smartL1: 'Lip Balm',
+        projectScopeName: scopeName,
+        notes,
+      };
+    }
+
+    // 3. In-Scope: MEN (Men's shaving cream, Men's Shaving Gel & Foam, After Shave)
+    // Note: "Body Shaving Gel" belongs to Face/Hand Body/Sun -> Face / Body Care
+    if (
+      (/\b(after shave|aftershave|voda po holení|balzám po holení|men's shaving|mens shaving|shaving cream|shaving gel|shaving foam|pěna na holení|gel na holení|krém na holení)\b/i.test(
+        combinedText
+      ) &&
+        !/\bbody shaving gel\b/i.test(combinedText)) ||
+      clientCat.toLowerCase() === 'men' ||
+      traxCat.toLowerCase().includes('shaving') ||
+      smartL1Val.toLowerCase().includes('shaving')
+    ) {
+      return {
+        scopeCategory: 'MEN',
+        traxCategory: 'Shaving Gel & Foam',
+        clientCategory: 'MEN',
+        smartL1: 'Shaving Gel & Foam',
+        projectScopeName: scopeName,
+        notes,
+      };
+    }
+
+    // 4. In-Scope: DEO (Female Deodorant, Men's Deodorant)
+    if (
+      /\b(deodorant|antiperspirant|deo spray|deo roll|roll-on|deo stick|kuličkový deodorant|tuhý deodorant)\b/i.test(
+        combinedText
+      ) ||
+      clientCat.toLowerCase() === 'deo' ||
+      traxCat.toLowerCase() === 'apdo' ||
+      smartL1Val.toLowerCase() === 'apdo'
+    ) {
+      return {
+        scopeCategory: 'DEO',
+        traxCategory: 'APDO',
+        clientCategory: 'DEO',
+        smartL1: 'APDO',
+        projectScopeName: scopeName,
+        notes,
+      };
+    }
+
+    // 5. In-Scope: BODY CLEANSING (Body wash, Men's Shower Gel, Shower Cream, Shower Gel)
+    if (
+      /\b(body wash|shower gel|shower cream|men's shower gel|sprchový gel|sprchový krém)\b/i.test(combinedText) ||
+      clientCat.toLowerCase() === 'body cleansing' ||
+      traxCat.toLowerCase() === 'bath care' ||
+      smartL1Val.toLowerCase() === 'bath care'
+    ) {
+      return {
+        scopeCategory: 'BODY CLEANSING',
+        traxCategory: 'Bath Care',
+        clientCategory: 'BODY CLEANSING',
+        smartL1: 'Bath Care',
+        projectScopeName: scopeName,
+        notes,
+      };
+    }
+
+    // 6. In-Scope: Face/Hand Body/Sun (Face / Body Care)
+    return {
+      scopeCategory: 'Face/Hand Body/Sun',
+      traxCategory: 'Face / Body Care',
+      clientCategory: 'Face/Hand Body/Sun',
+      smartL1: 'Face / Body Care',
+      projectScopeName: scopeName,
+      notes,
+    };
+  }
+
   // Special deterministic rule handler for Beiersdorf Portugal (BEIERSDORF_PT)
   if (projectScope.id === 'beiersdorf-pt') {
     // 1. Strict Out-of-Scope Exclusions for Beiersdorf PT:
