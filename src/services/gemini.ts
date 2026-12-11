@@ -3426,6 +3426,162 @@ export function resolveScopeCategories(
     }
   }
 
+  // Special deterministic rule handler for Mondelez KSA (MONDELEZ_KSA_SCOPE)
+  if (projectScope.id === 'mondelez-ksa') {
+    // 1. Strict Out-of-Scope Exclusions for Mondelez KSA:
+
+    // Personal care, household cleaning, laundry, baby diapers, medicines, tobacco
+    if (
+      /\b(shampoo|conditioner|shower gel|body wash|deodorant|antiperspirant|perfume|toothpaste|toothbrush|mouthwash|razor|diaper|pampers|sanitary pad|tampon|laundry detergent|washing powder|fabric softener|dishwash|bleach|toilet cleaner|surface cleaner|medicine|tablet|capsule|syrup|cigarette|cigar|tobacco|vape)\b/i.test(
+        combinedText
+      )
+    ) {
+      return {
+        scopeCategory: 'Out of Scope',
+        traxCategory: 'Out of Scope',
+        clientCategory: 'Out of Scope',
+        smartL1: 'Out of Scope',
+        projectScopeName: scopeName,
+        notes:
+          (notes ? notes + '. ' : '') +
+          'Out of Scope: Personal care, household cleaning, tobacco, and medicines are excluded from Mondelez_KSA scope.',
+      };
+    }
+
+    // Chewing gum, mints, lozenges, potato chips, corn snacks, condiments, liquid sodas/water/tea/coffee/alcohol
+    if (
+      /\b(chewing gum|bubble gum|gum|trident|clorets|halls|mentos|tic tac|potato chips|crisps|lay's|lays|doritos|cheetos|pringles|popcorn|pretzels|ketchup|mayonnaise|mustard|pasta|noodles|olive oil|coca-cola|coke|pepsi|sprite|fanta|7up|mirinda|mountain dew|energy drink|red bull|monster|mineral water|sparkling water|beer|wine|spirits|whisky|vodka|gin|rum|coffee beans|instant coffee|tea bag)\b/i.test(
+        combinedText
+      )
+    ) {
+      return {
+        scopeCategory: 'Out of Scope',
+        traxCategory: 'Out of Scope',
+        clientCategory: 'Out of Scope',
+        smartL1: 'Out of Scope',
+        projectScopeName: scopeName,
+        notes:
+          (notes ? notes + '. ' : '') +
+          'Out of Scope: Gum/mints, savory potato chips, condiments, and liquid soft drinks/coffee/tea are excluded from Mondelez_KSA scope.',
+      };
+    }
+
+    // Liquid RTD Juices (Note: Powdered Juice like Tang IS in scope, liquid bottled/carton juice is Out of Scope!)
+    const isPowderedJuice =
+      /\b(powdered juice|powder juice|juice powder|powdered beverage|powder beverage|powder drink|drink mix|tang|kool-aid|foster clark|instant juice|تانج|عصير بودرة|مسحوق عصير)\b/i.test(
+        combinedText
+      ) ||
+      clientCat.toLowerCase().includes('powder beverage') ||
+      traxCat.toLowerCase().includes('powdered juice') ||
+      smartL1Val.toLowerCase().includes('powdered juice');
+
+    if (
+      !isPowderedJuice &&
+      /\b(liquid juice|fresh juice|bottled juice|canned juice|rtd juice|fruit juice|nectar|rani|almarai juice|tropicana|capri sun)\b/i.test(
+        combinedText
+      )
+    ) {
+      return {
+        scopeCategory: 'Out of Scope',
+        traxCategory: 'Out of Scope',
+        clientCategory: 'Out of Scope',
+        smartL1: 'Out of Scope',
+        projectScopeName: scopeName,
+        notes:
+          (notes ? notes + '. ' : '') +
+          'Out of Scope: Liquid Ready-to-Drink juices are excluded from Mondelez_KSA scope (only Powdered Juice is In-Scope).',
+      };
+    }
+
+    // 2. In-Scope: Powder Beverage -> Powdered Juice
+    if (isPowderedJuice) {
+      return {
+        scopeCategory: 'Powder Beverage',
+        traxCategory: 'Powdered Juice',
+        clientCategory: 'Powder Beverage',
+        smartL1: 'Powdered Juice',
+        projectScopeName: scopeName,
+        notes,
+      };
+    }
+
+    // 3. In-Scope: Cheese (Check BEFORE Whipped Cream Mixtures so Cream Cheese goes to Cheese!)
+    if (
+      /\b(cheese|cheeses|cottage cheese|hard cheese|soft cheese|cream cheese|cheese slices|cheese portions|cheese jar|cheese tub|philadelphia|kraft cheese|kraft cheddar|kraft cream cheese|kiri|puck|la vache qui rit|cheddar|mozzarella|edam|gouda|feta|جبنة|جبن)\b/i.test(
+        combinedText
+      ) ||
+      clientCat.toLowerCase() === 'cheese' ||
+      traxCat.toLowerCase() === 'cheese' ||
+      smartL1Val.toLowerCase() === 'cheese'
+    ) {
+      return {
+        scopeCategory: 'Cheese',
+        traxCategory: 'Cheese',
+        clientCategory: 'Cheese',
+        smartL1: 'Cheese',
+        projectScopeName: scopeName,
+        notes,
+      };
+    }
+
+    // 4. In-Scope: Grocery -> Baking Ingredients & Mixes -> Whipped Cream Mixtures
+    if (
+      /\b(whipped cream|whipping cream mix|whipped topping|dream whip|chantilly|creme chantilly|whip mix|دريم ويب|كريم شانتيه|كريمة خفق)\b/i.test(
+        combinedText
+      ) ||
+      clientCat.toLowerCase() === 'grocery' ||
+      traxCat.toLowerCase().includes('baking ingredients') ||
+      smartL1Val.toLowerCase().includes('whipped cream')
+    ) {
+      return {
+        scopeCategory: 'Grocery',
+        traxCategory: 'Baking Ingredients & Mixes',
+        clientCategory: 'Grocery',
+        smartL1: 'Whipped Cream Mixtures',
+        projectScopeName: scopeName,
+        notes,
+      };
+    }
+
+    // 5. In-Scope: Biscuits & Cakes -> Cookies & Cakes (Check BEFORE Chocolates so Oreo/Milka Biscuits go to Cookies & Cakes!)
+    if (
+      /\b(biscuit|biscuits|cookie|cookies|cake|cakes|cupcake|brownie|muffin|wafer|wafers|cracker|crackers|oreo|chips ahoy|belvita|barni|prince|ritz|tuc|lu|7days|digestive|tea biscuit|petit beurre|بسكويت|كعك|كيك|كوكيز)\b/i.test(
+        combinedText
+      ) ||
+      clientCat.toLowerCase().includes('biscuit') ||
+      traxCat.toLowerCase().includes('cookies') ||
+      smartL1Val.toLowerCase().includes('cookies')
+    ) {
+      return {
+        scopeCategory: 'Biscuits & Cakes',
+        traxCategory: 'Cookies & Cakes',
+        clientCategory: 'Biscuits & Cakes',
+        smartL1: 'Cookies & Cakes',
+        projectScopeName: scopeName,
+        notes,
+      };
+    }
+
+    // 6. In-Scope: Chocolates -> Chocolate (Block Chocolate, Bars, Boxes & Gifts, Pouches & Bag)
+    if (
+      /\b(chocolate|chocolates|choco|cocoa bar|dairy milk|cadbury|milka|toblerone|flake|twirl|galaxy|kitkat|snickers|mars|twix|bounty|ferrero|lindt|patchi|شوكولاتة|شوكولا)\b/i.test(
+        combinedText
+      ) ||
+      clientCat.toLowerCase().includes('chocolate') ||
+      traxCat.toLowerCase().includes('chocolate') ||
+      smartL1Val.toLowerCase().includes('chocolate')
+    ) {
+      return {
+        scopeCategory: 'Chocolates',
+        traxCategory: 'Chocolate',
+        clientCategory: 'Chocolates',
+        smartL1: 'Chocolate',
+        projectScopeName: scopeName,
+        notes,
+      };
+    }
+  }
+
   // General scope resolution (for Kraft Heinz Germany, Diageo IE, Custom scopes)
   const isExplicitOutOfScope =
     scopeCat.toLowerCase() === 'out of scope' ||
