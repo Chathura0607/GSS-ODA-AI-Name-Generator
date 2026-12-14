@@ -25,7 +25,9 @@ import {
   ProjectScope,
   getUniqueTraxCategories,
   getClientCategoriesForTrax,
+  getClientSubcategoriesForScope,
   getSmartL1Options,
+  getSmartL1SubcategoriesForScope,
 } from '../constants/projectScopes';
 import {
   assembleStandardName,
@@ -77,7 +79,9 @@ export const ProductTable: React.FC<ProductTableProps> = ({
     const term = search.toLowerCase();
     const trax = (p.traxCategory || p.attributes.traxCategory || '').toLowerCase();
     const client = (p.clientCategory || p.attributes.clientCategory || '').toLowerCase();
+    const clientSub = (p.clientSubcategory || p.attributes.clientSubcategory || '').toLowerCase();
     const smart = (p.smartL1 || p.attributes.smartL1 || '').toLowerCase();
+    const smartSub = (p.smartL1Subcategory || p.attributes.smartL1Subcategory || '').toLowerCase();
     const scope = (p.scopeCategory || p.attributes.scopeCategory || '').toLowerCase();
 
     const matchesSearch =
@@ -88,7 +92,9 @@ export const ProductTable: React.FC<ProductTableProps> = ({
       p.sourceFileName.toLowerCase().includes(term) ||
       trax.includes(term) ||
       client.includes(term) ||
+      clientSub.includes(term) ||
       smart.includes(term) ||
+      smartSub.includes(term) ||
       scope.includes(term);
 
     if (!matchesSearch) return false;
@@ -155,28 +161,61 @@ export const ProductTable: React.FC<ProductTableProps> = ({
         updatedAttributes.scopeCategory = 'Out of Scope';
         updatedAttributes.traxCategory = 'Out of Scope';
         updatedAttributes.clientCategory = 'Out of Scope';
+        updatedAttributes.clientSubcategory = 'Out of Scope';
         updatedAttributes.smartL1 = 'Out of Scope';
+        updatedAttributes.smartL1Subcategory = '';
       } else if (activeScope) {
         const matched = activeScope.rules.find(r => r.traxCategory.toLowerCase() === val.toLowerCase());
         if (matched) {
           updatedAttributes.scopeCategory = matched.scopeCategory;
           updatedAttributes.traxCategory = matched.traxCategory;
           updatedAttributes.clientCategory = matched.clientCategory;
+          updatedAttributes.clientSubcategory = matched.clientSubcategories?.[0] || '';
           updatedAttributes.smartL1 = matched.smartL1List[0] || '';
+          updatedAttributes.smartL1Subcategory = matched.smartL1Subcategories?.[0] || '';
         }
       }
     } else if (field === 'clientCategory') {
       if (val === 'Out of Scope') {
         updatedAttributes.scopeCategory = 'Out of Scope';
         updatedAttributes.clientCategory = 'Out of Scope';
+        updatedAttributes.clientSubcategory = 'Out of Scope';
         updatedAttributes.smartL1 = 'Out of Scope';
+        updatedAttributes.smartL1Subcategory = '';
       } else if (activeScope) {
         const matched = activeScope.rules.find(r => r.clientCategory.toLowerCase() === val.toLowerCase());
         if (matched) {
           updatedAttributes.scopeCategory = matched.scopeCategory;
           updatedAttributes.traxCategory = matched.traxCategory;
           updatedAttributes.clientCategory = matched.clientCategory;
+          updatedAttributes.clientSubcategory = matched.clientSubcategories?.[0] || '';
           updatedAttributes.smartL1 = matched.smartL1List[0] || '';
+          updatedAttributes.smartL1Subcategory = matched.smartL1Subcategories?.[0] || '';
+        }
+      }
+    } else if (field === 'clientSubcategory') {
+      if (val === 'Out of Scope') {
+        updatedAttributes.clientSubcategory = 'Out of Scope';
+        updatedAttributes.smartL1Subcategory = '';
+      } else if (activeScope) {
+        const matched = activeScope.rules.find(r =>
+          r.clientSubcategories?.some(sub => sub.toLowerCase() === val.toLowerCase())
+        );
+        if (matched) {
+          updatedAttributes.scopeCategory = matched.scopeCategory;
+          updatedAttributes.traxCategory = matched.traxCategory;
+          updatedAttributes.clientCategory = matched.clientCategory;
+          updatedAttributes.smartL1 = matched.smartL1List[0] || updatedAttributes.smartL1;
+          const subIdx = matched.clientSubcategories?.findIndex(s => s.toLowerCase() === val.toLowerCase()) ?? -1;
+          if (
+            matched.smartL1Subcategories &&
+            subIdx >= 0 &&
+            matched.smartL1Subcategories.length === matched.clientSubcategories?.length
+          ) {
+            updatedAttributes.smartL1Subcategory = matched.smartL1Subcategories[subIdx];
+          } else {
+            updatedAttributes.smartL1Subcategory = matched.smartL1Subcategories?.[0] || updatedAttributes.smartL1Subcategory;
+          }
         }
       }
     }
@@ -198,7 +237,9 @@ export const ProductTable: React.FC<ProductTableProps> = ({
       scopeCategory: updatedAttributes.scopeCategory,
       traxCategory: updatedAttributes.traxCategory,
       clientCategory: updatedAttributes.clientCategory,
+      clientSubcategory: updatedAttributes.clientSubcategory,
       smartL1: updatedAttributes.smartL1,
+      smartL1Subcategory: updatedAttributes.smartL1Subcategory,
       updatedAt: Date.now(),
     };
 
@@ -410,6 +451,9 @@ export const ProductTable: React.FC<ProductTableProps> = ({
                     <th className="p-3 min-w-[150px] text-purple-300 bg-purple-950/20 border-r border-purple-500/20">
                       3rd Col: Client Category
                     </th>
+                    <th className="p-3 min-w-[150px] text-fuchsia-300 bg-fuchsia-950/20 border-r border-fuchsia-500/20">
+                      Client Subcategory
+                    </th>
                     <th className="p-3 min-w-[180px] text-emerald-300 bg-emerald-950/20 border-r border-emerald-500/20">
                       Last Col: Smart L1
                     </th>
@@ -435,7 +479,7 @@ export const ProductTable: React.FC<ProductTableProps> = ({
               {filteredProducts.length === 0 ? (
                 <tr>
                   <td
-                    colSpan={columnView === 'all' ? 13 : columnView === 'scope_matrix' ? 7 : 10}
+                    colSpan={columnView === 'all' ? 14 : columnView === 'scope_matrix' ? 8 : 10}
                     className="p-8 text-center text-slate-500"
                   >
                     No products matching current filter. Upload product images or clear search.
@@ -449,12 +493,20 @@ export const ProductTable: React.FC<ProductTableProps> = ({
 
                   const currentTrax = p.traxCategory || p.attributes.traxCategory || '';
                   const currentClient = p.clientCategory || p.attributes.clientCategory || '';
+                  const currentClientSub = p.clientSubcategory || p.attributes.clientSubcategory || '';
                   const currentSmart = p.smartL1 || p.attributes.smartL1 || '';
+                  const currentSmartSub = p.smartL1Subcategory || p.attributes.smartL1Subcategory || '';
                   const currentScopeGroup = p.scopeCategory || p.attributes.scopeCategory || '';
 
-                  // Dynamic client and smart options based on current row selections
+                  // Dynamic client, subcategory and smart options based on current row selections
                   const clientOptions = activeScope ? getClientCategoriesForTrax(activeScope, currentTrax) : [];
+                  const clientSubOptions = activeScope
+                    ? getClientSubcategoriesForScope(activeScope, currentTrax, currentClient)
+                    : [];
                   const smartOptions = activeScope ? getSmartL1Options(activeScope, currentTrax, currentClient) : [];
+                  const smartSubOptions = activeScope
+                    ? getSmartL1SubcategoriesForScope(activeScope, currentTrax, currentClient)
+                    : [];
 
                   return (
                     <tr
@@ -550,6 +602,11 @@ export const ProductTable: React.FC<ProductTableProps> = ({
                               <span className="px-1.5 py-0.2 rounded bg-purple-500/10 text-purple-300 border border-purple-500/20 font-medium">
                                 Client: {currentClient}
                               </span>
+                              {currentClientSub && (
+                                <span className="px-1.5 py-0.2 rounded bg-fuchsia-500/10 text-fuchsia-300 border border-fuchsia-500/20 font-medium">
+                                  Sub: {currentClientSub}
+                                </span>
+                              )}
                               <span className="px-1.5 py-0.2 rounded bg-emerald-500/10 text-emerald-300 border border-emerald-500/20 font-semibold">
                                 {currentSmart}
                               </span>
@@ -716,7 +773,37 @@ export const ProductTable: React.FC<ProductTableProps> = ({
                         </td>
                       )}
 
-                      {/* Scope Matrix: Last Col (Smart L1) */}
+                      {/* Scope Matrix: Client Subcategory */}
+                      {(columnView === 'all' || columnView === 'scope_matrix') && (
+                        <td className="p-3 bg-fuchsia-950/10 border-r border-fuchsia-500/10">
+                          <div className="space-y-1">
+                            {clientSubOptions.length > 0 ? (
+                              <select
+                                value={currentClientSub}
+                                onChange={e => handleFieldChange(p, 'clientSubcategory', e.target.value)}
+                                className="w-full px-2 py-1 bg-slate-900 border border-fuchsia-500/40 rounded text-xs text-fuchsia-300 font-semibold focus:border-fuchsia-400 focus:outline-none"
+                              >
+                                <option value="">Select Subcategory...</option>
+                                {clientSubOptions.map(sub => (
+                                  <option key={sub} value={sub}>
+                                    {sub}
+                                  </option>
+                                ))}
+                              </select>
+                            ) : (
+                              <input
+                                type="text"
+                                value={currentClientSub}
+                                onChange={e => handleFieldChange(p, 'clientSubcategory', e.target.value)}
+                                placeholder="Client Subcategory"
+                                className="w-full px-2 py-1 bg-slate-900 border border-fuchsia-500/30 rounded text-xs text-fuchsia-300 font-medium focus:border-fuchsia-400 focus:outline-none"
+                              />
+                            )}
+                          </div>
+                        </td>
+                      )}
+
+                      {/* Scope Matrix: Last Col (Smart L1 + Subcategory) */}
                       {(columnView === 'all' || columnView === 'scope_matrix') && (
                         <td className="p-3 bg-emerald-950/10 border-r border-emerald-500/10">
                           <div className="space-y-1">
@@ -742,6 +829,29 @@ export const ProductTable: React.FC<ProductTableProps> = ({
                                   </option>
                                 ))}
                               </select>
+                            )}
+                            {(currentSmartSub || smartSubOptions.length > 0) && (
+                              <div className="pt-0.5">
+                                {smartSubOptions.length > 0 ? (
+                                  <select
+                                    value={currentSmartSub}
+                                    onChange={e => handleFieldChange(p, 'smartL1Subcategory', e.target.value)}
+                                    className="w-full px-1.5 py-0.5 bg-slate-900 border border-teal-500/30 rounded text-[10px] text-teal-300 font-medium focus:outline-none focus:border-teal-400"
+                                    title="SMART L1 Subcategory"
+                                  >
+                                    <option value="">Smart Subcategory...</option>
+                                    {smartSubOptions.map(sub => (
+                                      <option key={sub} value={sub}>
+                                        {sub}
+                                      </option>
+                                    ))}
+                                  </select>
+                                ) : (
+                                  <span className="inline-block px-1.5 py-0.5 rounded bg-teal-500/10 text-teal-300 border border-teal-500/20 text-[10px]">
+                                    Sub: {currentSmartSub}
+                                  </span>
+                                )}
+                              </div>
                             )}
                           </div>
                         </td>

@@ -14,7 +14,9 @@ function prepareProductRows(products: ProcessedProduct[]) {
       'Standard Product Name': p.standardName,
       'Trax Category (Col 2)': p.traxCategory || p.attributes.traxCategory || '',
       'Client Category (Col 3)': p.clientCategory || p.attributes.clientCategory || '',
+      'Client Subcategory': p.clientSubcategory || p.attributes.clientSubcategory || '',
       'Smart L1 (Col 4)': p.smartL1 || p.attributes.smartL1 || '',
+      'Smart L1 Subcategory': p.smartL1Subcategory || p.attributes.smartL1Subcategory || '',
       'Scope Category (Col 1)': p.scopeCategory || p.attributes.scopeCategory || '',
       'Project Scope Name': p.projectScopeName || p.attributes.projectScopeName || '',
       'Character Count': p.characterCount,
@@ -60,7 +62,9 @@ export function exportToExcel(products: ProcessedProduct[], fileNamePrefix: stri
     { wch: 45 }, // Standard Product Name
     { wch: 22 }, // Trax Category
     { wch: 22 }, // Client Category
+    { wch: 22 }, // Client Subcategory
     { wch: 30 }, // Smart L1
+    { wch: 26 }, // Smart L1 Subcategory
     { wch: 32 }, // Scope Category
     { wch: 28 }, // Project Scope Name
     { wch: 14 }, // Char Count

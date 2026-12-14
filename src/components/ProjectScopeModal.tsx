@@ -16,8 +16,10 @@ import {
   AlertTriangle,
   XCircle,
 } from 'lucide-react';
-import { ProjectScope, ProjectScopeRule, COCA_COLA_ISRAEL_SCOPE, KRAFT_HEINZ_GERMANY_SCOPE, DIAGEO_GR_SCOPE, UNILEVER_PT_SCOPE, UNILEVER_IT_SCOPE, PNG_PT_SCOPE, PEPSI_DE_SCOPE } from '../constants/projectScopes';
+import { ProjectScope, ProjectScopeRule, DEFAULT_PROJECT_SCOPES, KRAFT_HEINZ_GERMANY_SCOPE } from '../constants/projectScopes';
 import { saveProjectScope, deleteProjectScope, resetDefaultProjectScopes } from '../services/db';
+
+const BUILT_IN_SCOPE_IDS = new Set(DEFAULT_PROJECT_SCOPES.filter(s => s.isDefault).map(s => s.id));
 
 interface ProjectScopeModalProps {
   isOpen: boolean;
@@ -50,6 +52,7 @@ export const ProjectScopeModal: React.FC<ProjectScopeModalProps> = ({
   const [newRuleScopeCategory, setNewRuleScopeCategory] = useState('');
   const [newRuleTraxCategory, setNewRuleTraxCategory] = useState('');
   const [newRuleClientCategory, setNewRuleClientCategory] = useState('');
+  const [newRuleClientSubcategoriesText, setNewRuleClientSubcategoriesText] = useState('');
   const [newRuleSmartL1Text, setNewRuleSmartL1Text] = useState('');
 
   const currentScope = scopes.find(s => s.id === selectedScopeId) || scopes[0] || KRAFT_HEINZ_GERMANY_SCOPE;
@@ -97,11 +100,17 @@ export const ProjectScopeModal: React.FC<ProjectScopeModalProps> = ({
       .map(s => s.trim())
       .filter(Boolean);
 
+    const clientSubcategories = newRuleClientSubcategoriesText
+      .split(/[\n,]/)
+      .map(s => s.trim())
+      .filter(Boolean);
+
     const newRule: ProjectScopeRule = {
       id: `rule-${Date.now()}`,
       scopeCategory: newRuleScopeCategory.trim() || newRuleClientCategory.trim(),
       traxCategory: newRuleTraxCategory.trim(),
       clientCategory: newRuleClientCategory.trim(),
+      ...(clientSubcategories.length > 0 ? { clientSubcategories } : {}),
       smartL1List: smartL1List.length > 0 ? smartL1List : [newRuleClientCategory.trim()],
     };
 
@@ -117,6 +126,7 @@ export const ProjectScopeModal: React.FC<ProjectScopeModalProps> = ({
     setNewRuleScopeCategory('');
     setNewRuleTraxCategory('');
     setNewRuleClientCategory('');
+    setNewRuleClientSubcategoriesText('');
     setNewRuleSmartL1Text('');
   };
 
@@ -130,8 +140,8 @@ export const ProjectScopeModal: React.FC<ProjectScopeModalProps> = ({
   };
 
   const handleDeleteScope = async (scopeId: string) => {
-    if (scopeId === 'coca-cola-israel' || scopeId === 'kraft-heinz-germany' || scopeId === 'diageo-ie' || scopeId === 'diageo-gr' || scopeId === 'unilever-pt' || scopeId === 'unilever-it' || scopeId === 'png-pt' || scopeId === 'pepsi-de') {
-      alert('Built-in project scopes (Coca-Cola Israel, Kraft Heinz Germany, Diageo IE, Diageo GR, Unilever PT, Unilever IT, P&G Portugal, Pepsi DE) cannot be deleted, but you can edit their rules or add your own scopes.');
+    if (BUILT_IN_SCOPE_IDS.has(scopeId)) {
+      alert('Built-in project scopes cannot be deleted, but you can edit their rules or add your own custom scopes.');
       return;
     }
     if (confirm(`Delete project scope "${currentScope.name}"?`)) {
@@ -402,7 +412,7 @@ export const ProjectScopeModal: React.FC<ProjectScopeModalProps> = ({
                   </button>
                 )}
 
-                {currentScope.id !== 'coca-cola-israel' && currentScope.id !== 'kraft-heinz-germany' && currentScope.id !== 'diageo-ie' && currentScope.id !== 'diageo-gr' && currentScope.id !== 'unilever-pt' && currentScope.id !== 'unilever-it' && currentScope.id !== 'png-pt' && currentScope.id !== 'pepsi-de' && (
+                {!BUILT_IN_SCOPE_IDS.has(currentScope.id) && (
                   <button
                     type="button"
                     onClick={() => handleDeleteScope(currentScope.id)}
@@ -540,7 +550,19 @@ export const ProjectScopeModal: React.FC<ProjectScopeModalProps> = ({
                           {r.traxCategory}
                         </td>
                         <td className="p-3 font-semibold text-purple-300 bg-purple-500/5">
-                          {r.clientCategory}
+                          <div>{r.clientCategory}</div>
+                          {r.clientSubcategories && r.clientSubcategories.length > 0 && (
+                            <div className="mt-1.5 flex flex-wrap gap-1">
+                              {r.clientSubcategories.map((sub, sIdx) => (
+                                <span
+                                  key={sIdx}
+                                  className="px-1.5 py-0.5 text-[10px] font-medium rounded bg-fuchsia-500/15 text-fuchsia-300 border border-fuchsia-500/30"
+                                >
+                                  {sub}
+                                </span>
+                              ))}
+                            </div>
+                          )}
                         </td>
                         <td className="p-3">
                           <div className="flex flex-wrap gap-1 max-h-36 overflow-y-auto pr-1">
@@ -553,6 +575,19 @@ export const ProjectScopeModal: React.FC<ProjectScopeModalProps> = ({
                               </span>
                             ))}
                           </div>
+                          {r.smartL1Subcategories && r.smartL1Subcategories.length > 0 && r.smartL1Subcategories.some(s => s !== '-') && (
+                            <div className="mt-1.5 flex flex-wrap gap-1">
+                              <span className="text-[10px] font-semibold text-teal-400 mr-1">Subcategories:</span>
+                              {r.smartL1Subcategories.filter(s => s !== '-').map((sub, sIdx) => (
+                                <span
+                                  key={sIdx}
+                                  className="px-1.5 py-0.5 text-[10px] rounded bg-teal-500/15 text-teal-300 border border-teal-500/30"
+                                >
+                                  {sub}
+                                </span>
+                              ))}
+                            </div>
+                          )}
                           {r.inScopeProducts && r.inScopeProducts.length > 0 && (
                             <div className="mt-2 pt-1.5 border-t border-slate-800/80">
                               <span className="text-[10px] font-semibold text-emerald-400 block mb-0.5">In-Scope:</span>
@@ -590,7 +625,7 @@ export const ProjectScopeModal: React.FC<ProjectScopeModalProps> = ({
                 Add Category Rule Row to "{currentScope.name}"
               </h4>
 
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 text-xs">
                 <div>
                   <label className="block text-[11px] text-slate-400 mb-1 font-medium">
                     1st Col: Scope Group
@@ -627,6 +662,19 @@ export const ProjectScopeModal: React.FC<ProjectScopeModalProps> = ({
                     value={newRuleClientCategory}
                     onChange={e => setNewRuleClientCategory(e.target.value)}
                     className="w-full px-3 py-1.5 bg-slate-900 border border-purple-500/40 rounded-lg text-slate-200 focus:outline-none focus:border-purple-500"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-[11px] text-fuchsia-400 mb-1 font-semibold">
+                    Client Subcategories (comma-separated)
+                  </label>
+                  <input
+                    type="text"
+                    placeholder="e.g. Aerosols, Roll on"
+                    value={newRuleClientSubcategoriesText}
+                    onChange={e => setNewRuleClientSubcategoriesText(e.target.value)}
+                    className="w-full px-3 py-1.5 bg-slate-900 border border-fuchsia-500/40 rounded-lg text-slate-200 focus:outline-none focus:border-fuchsia-500"
                   />
                 </div>
               </div>

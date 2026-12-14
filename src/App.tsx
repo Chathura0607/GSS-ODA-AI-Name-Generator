@@ -12,7 +12,7 @@ import { BrandManufacturerStudio } from './components/BrandManufacturerStudio';
 import { LoginScreen } from './components/LoginScreen';
 
 import { ProcessedProduct, AppSettings, AuthUser } from './types';
-import { ProjectScope, MONDELEZ_KSA_SCOPE, BDF_CZ_SCOPE, PNG_HU_SCOPE, CBC_DAIRY_IL_SCOPE, BEIERSDORF_PT_SCOPE, PNG_CR_SCOPE, JDE_SPAIN_SCOPE, PNG_PL_SCOPE, BEIERSDORF_BE_SCOPE, PEPSI_DE_SCOPE, PNG_PT_SCOPE, COCA_COLA_ISRAEL_SCOPE, KRAFT_HEINZ_GERMANY_SCOPE, DIAGEO_GR_SCOPE, UNILEVER_PT_SCOPE, UNILEVER_IT_SCOPE, DEFAULT_PROJECT_SCOPES } from './constants/projectScopes';
+import { ProjectScope, UNILEVER_KENYA_SCOPE, MONDELEZ_KSA_SCOPE, BDF_CZ_SCOPE, PNG_HU_SCOPE, CBC_DAIRY_IL_SCOPE, BEIERSDORF_PT_SCOPE, PNG_CR_SCOPE, JDE_SPAIN_SCOPE, PNG_PL_SCOPE, BEIERSDORF_BE_SCOPE, PEPSI_DE_SCOPE, PNG_PT_SCOPE, COCA_COLA_ISRAEL_SCOPE, KRAFT_HEINZ_GERMANY_SCOPE, DIAGEO_GR_SCOPE, UNILEVER_PT_SCOPE, UNILEVER_IT_SCOPE, DEFAULT_PROJECT_SCOPES } from './constants/projectScopes';
 import { ExtractedImageFile } from './services/archiveExtractor';
 import { analyzeProductImage, resolveScopeCategories } from './services/gemini';
 import { assembleStandardName, validateStandardName, generateGoogleSkuUrl } from './services/validator';
@@ -98,38 +98,7 @@ export const App: React.FC = () => {
           DIAGEO_GR_SCOPE;
 
         // Auto-realign existing stored products against active scope rules to fix any false-positive Out of Scope
-        const normalizedStored = storedProducts.map(p => {
-          const resolved = resolveScopeCategories(
-            {
-              brand: p.attributes.brand,
-              item: p.attributes.item,
-              flavorOrVariant: p.attributes.flavorOrVariant,
-              scopeCategory: p.scopeCategory || p.attributes.scopeCategory,
-              traxCategory: p.traxCategory || p.attributes.traxCategory,
-              clientCategory: p.clientCategory || p.attributes.clientCategory,
-              smartL1: p.smartL1 || p.attributes.smartL1,
-              notes: p.notes,
-            },
-            currentActiveScope
-          );
-          return {
-            ...p,
-            scopeCategory: resolved.scopeCategory,
-            traxCategory: resolved.traxCategory,
-            clientCategory: resolved.clientCategory,
-            smartL1: resolved.smartL1,
-            projectScopeName: resolved.projectScopeName || currentActiveScope.name,
-            attributes: {
-              ...p.attributes,
-              scopeCategory: resolved.scopeCategory,
-              traxCategory: resolved.traxCategory,
-              clientCategory: resolved.clientCategory,
-              smartL1: resolved.smartL1,
-              projectScopeName: resolved.projectScopeName || currentActiveScope.name,
-            },
-            notes: resolved.notes || p.notes,
-          };
-        });
+        const normalizedStored = storedProducts.map(p => applyScopeResolutionToProduct(p, currentActiveScope, false));
 
         setProducts(normalizedStored);
         setTotalSavedCount(normalizedStored.length);
@@ -142,6 +111,54 @@ export const App: React.FC = () => {
     }
     init();
   }, []);
+
+  /**
+   * Re-evaluate and map all scope matrix columns (including clientSubcategory & smartL1Subcategory) for a product
+   */
+  const applyScopeResolutionToProduct = (
+    p: ProcessedProduct,
+    targetScope: ProjectScope,
+    touchTimestamp: boolean = true
+  ): ProcessedProduct => {
+    const resolved = resolveScopeCategories(
+      {
+        brand: p.attributes.brand,
+        item: p.attributes.item,
+        flavorOrVariant: p.attributes.flavorOrVariant,
+        containerType: p.attributes.containerType,
+        scopeCategory: p.scopeCategory || p.attributes.scopeCategory,
+        traxCategory: p.traxCategory || p.attributes.traxCategory,
+        clientCategory: p.clientCategory || p.attributes.clientCategory,
+        clientSubcategory: p.clientSubcategory || p.attributes.clientSubcategory,
+        smartL1: p.smartL1 || p.attributes.smartL1,
+        smartL1Subcategory: p.smartL1Subcategory || p.attributes.smartL1Subcategory,
+        notes: p.notes,
+      },
+      targetScope
+    );
+    return {
+      ...p,
+      scopeCategory: resolved.scopeCategory,
+      traxCategory: resolved.traxCategory,
+      clientCategory: resolved.clientCategory,
+      clientSubcategory: resolved.clientSubcategory,
+      smartL1: resolved.smartL1,
+      smartL1Subcategory: resolved.smartL1Subcategory,
+      projectScopeName: resolved.projectScopeName || targetScope.name,
+      attributes: {
+        ...p.attributes,
+        scopeCategory: resolved.scopeCategory,
+        traxCategory: resolved.traxCategory,
+        clientCategory: resolved.clientCategory,
+        clientSubcategory: resolved.clientSubcategory,
+        smartL1: resolved.smartL1,
+        smartL1Subcategory: resolved.smartL1Subcategory,
+        projectScopeName: resolved.projectScopeName || targetScope.name,
+      },
+      notes: resolved.notes || p.notes,
+      ...(touchTimestamp ? { updatedAt: Date.now() } : {}),
+    };
+  };
 
   const refreshScopes = async () => {
     try {
@@ -161,39 +178,7 @@ export const App: React.FC = () => {
     // Auto-realign existing products to the newly selected scope
     const targetScope = scopes.find(s => s.id === scopeId);
     if (targetScope && products.length > 0) {
-      const updatedProducts = products.map(p => {
-        const resolved = resolveScopeCategories(
-          {
-            brand: p.attributes.brand,
-            item: p.attributes.item,
-            flavorOrVariant: p.attributes.flavorOrVariant,
-            scopeCategory: p.scopeCategory || p.attributes.scopeCategory,
-            traxCategory: p.traxCategory || p.attributes.traxCategory,
-            clientCategory: p.clientCategory || p.attributes.clientCategory,
-            smartL1: p.smartL1 || p.attributes.smartL1,
-            notes: p.notes,
-          },
-          targetScope
-        );
-        return {
-          ...p,
-          scopeCategory: resolved.scopeCategory,
-          traxCategory: resolved.traxCategory,
-          clientCategory: resolved.clientCategory,
-          smartL1: resolved.smartL1,
-          projectScopeName: resolved.projectScopeName || targetScope.name,
-          attributes: {
-            ...p.attributes,
-            scopeCategory: resolved.scopeCategory,
-            traxCategory: resolved.traxCategory,
-            clientCategory: resolved.clientCategory,
-            smartL1: resolved.smartL1,
-            projectScopeName: resolved.projectScopeName || targetScope.name,
-          },
-          notes: resolved.notes || p.notes,
-          updatedAt: Date.now(),
-        };
-      });
+      const updatedProducts = products.map(p => applyScopeResolutionToProduct(p, targetScope));
       setProducts(updatedProducts);
       await saveProducts(updatedProducts);
     }
@@ -201,39 +186,7 @@ export const App: React.FC = () => {
 
   const handleRealignScope = async () => {
     if (!activeScope || products.length === 0) return;
-    const updatedProducts = products.map(p => {
-      const resolved = resolveScopeCategories(
-        {
-          brand: p.attributes.brand,
-          item: p.attributes.item,
-          flavorOrVariant: p.attributes.flavorOrVariant,
-          scopeCategory: p.scopeCategory || p.attributes.scopeCategory,
-          traxCategory: p.traxCategory || p.attributes.traxCategory,
-          clientCategory: p.clientCategory || p.attributes.clientCategory,
-          smartL1: p.smartL1 || p.attributes.smartL1,
-          notes: p.notes,
-        },
-        activeScope
-      );
-      return {
-        ...p,
-        scopeCategory: resolved.scopeCategory,
-        traxCategory: resolved.traxCategory,
-        clientCategory: resolved.clientCategory,
-        smartL1: resolved.smartL1,
-        projectScopeName: resolved.projectScopeName || activeScope.name,
-        attributes: {
-          ...p.attributes,
-          scopeCategory: resolved.scopeCategory,
-          traxCategory: resolved.traxCategory,
-          clientCategory: resolved.clientCategory,
-          smartL1: resolved.smartL1,
-          projectScopeName: resolved.projectScopeName || activeScope.name,
-        },
-        notes: resolved.notes || p.notes,
-        updatedAt: Date.now(),
-      };
-    });
+    const updatedProducts = products.map(p => applyScopeResolutionToProduct(p, activeScope));
     setProducts(updatedProducts);
     await saveProducts(updatedProducts);
   };
@@ -283,7 +236,9 @@ export const App: React.FC = () => {
         scopeCategory: result.scopeCategory || result.attributes.scopeCategory || undefined,
         traxCategory: result.traxCategory || result.attributes.traxCategory || undefined,
         clientCategory: result.clientCategory || result.attributes.clientCategory || undefined,
+        clientSubcategory: result.clientSubcategory || result.attributes.clientSubcategory || undefined,
         smartL1: result.smartL1 || result.attributes.smartL1 || undefined,
+        smartL1Subcategory: result.smartL1Subcategory || result.attributes.smartL1Subcategory || undefined,
         notes: result.notes,
         status: 'completed',
         updatedAt: Date.now(),

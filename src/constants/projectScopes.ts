@@ -3,7 +3,9 @@ export interface ProjectScopeRule {
   scopeCategory: string; // 1st Column / Scope Group (e.g. Feinkost & Ketchup)
   traxCategory: string;  // 2nd Column / Trax Category (e.g. Sauces & Condiment)
   clientCategory: string;// 3rd Column / Client Category (e.g. Sauces & Ketchup)
+  clientSubcategories?: string[]; // Optional Client Subcategories (e.g. Aerosols, Roll on, Handwash, Auto powder)
   smartL1List: string[]; // 4th Column / Smart L1 options (e.g. Aioli Sauce, BBQ Sauce, Ketchup, etc.)
+  smartL1Subcategories?: string[]; // Optional Smart L1 Subcategories (e.g. APDO - Spray, Washing Powder Jars)
   notes?: string;
   inScopeProducts?: string[];
   outOfScopeProducts?: string[];
@@ -4251,7 +4253,220 @@ export const MONDELEZ_KSA_SCOPE: ProjectScope = {
   ],
 };
 
+export const UNILEVER_KENYA_SCOPE: ProjectScope = {
+  id: 'unilever-ke',
+  name: 'Unilever Kenya Project Scope',
+  clientName: 'Unilever Kenya',
+  country: 'Kenya',
+  description:
+    'Official Project Scope Matrix for Unilever Kenya across 7 Client Categories (Deodorants and Fragrances - DEO, Fabric Solutions - FSO, Oral care - ORA, Savoury - SAV, Skin Care - SCA, Skin Cleansing -SCL, and Home & Hygiene - HYG) including full Client Subcategory and SMART L1 Subcategory mappings.',
+  isDefault: true,
+  smartPaletteChoices: [
+    'APDO',
+    'Laundry',
+    'Toothpaste',
+    'Toothbrush',
+    'Salt, Spices & Seasoning',
+    'Face & Body Care',
+    'Household Care',
+  ],
+  specialNotes: [
+    'TRAX SMART PALETTE: Exactly 07 valid Smart Level 1 options: 1. APDO, 2. Laundry, 3. Toothpaste, 4. Toothbrush, 5. Salt, Spices & Seasoning, 6. Face & Body Care, 7. Household Care.',
+    'This scope includes granular Client Subcategories and SMART L1 Subcategories for every row.',
+    'Deodorants and Fragrances - DEO: Aerosols -> APDO - Spray (Body Sprays Female&Male); Roll on -> APDO - Roll on (Female/Men\'s Deodorant / roll on).',
+    'Fabric Solutions - FSO (SMART L1: Laundry): Handwash / Auto powder -> TRAX: Laundry washing powder, SMART L1 Sub: Washing Powder Packets & Bags; Jars -> TRAX: Laundry washing powder, SMART L1 Sub: Washing Powder Jars; Bleach -> TRAX: Laundry Washing Liquids Fabric Conditioners, SMART L1 Sub: Bleachings; Bars -> TRAX: Bar Soap (Laundry Soap Bars).',
+    'Oral care - ORA: Toothpaste -> Toothpaste; Toothbrush -> Toothbrush (Manual Toothbrushes only).',
+    'Savoury - SAV: Cubes (Seasoning /Cubes), Herbs&Spices (Spices /Herbs&Spices), Mchuzi Mix (Gravy/Stock Seasoning Mixes) -> TRAX: Salt, Spices & Seasoning.',
+    'Skin Care - SCA: Lotions (Body Moisturizing Lotion, Body Oil), Face Cream (Face Cream), Petroleum jelly (Petroleum jelly) -> TRAX: Face & Body Care.',
+    'Skin Cleansing -SCL: Toilet Bar soaps (Beauty Soap Bars/ Toilet Bar soaps), Hand wash (Hand Wash), Sanitizers (Sanitizer) -> TRAX: Face & Body Care.',
+    'Home & Hygiene - HYG (SMART L1: Household Care): Toilet cleaners -> TRAX: Bathroom Cleaners & Cleaning Accessories, SMART L1 Sub: Toilet cleaners (Toilet cleaner liquid); Dishwashing Liquid / Dishwashing Paste / Sourcers -> TRAX: Dishwashing Products, SMART L1 Sub: Dishwashing Liquids / Dishwashing Pastes / Dishwashing Powders.',
+  ],
+  inScopeList: [
+    'Deodorants and Fragrances - DEO (Aerosols): Body Sprays (Female&Male) -> TRAX: APDO, SMART L1: APDO, SMART L1 Sub: APDO - Spray',
+    'Deodorants and Fragrances - DEO (Roll on): Female Deodorant / roll on, Men\'s Deodorant / roll on -> TRAX: APDO, SMART L1: APDO, SMART L1 Sub: APDO - Roll on',
+    'Fabric Solutions - FSO (Handwash / Auto powder): Laundry washing powder -> TRAX: Laundry washing powder, SMART L1: Laundry, SMART L1 Sub: Washing Powder Packets & Bags',
+    'Fabric Solutions - FSO (Jars): Washing Powder Jars -> TRAX: Laundry washing powder, SMART L1: Laundry, SMART L1 Sub: Washing Powder Jars',
+    'Fabric Solutions - FSO (Bleach): Stain Remover / Bleach -> TRAX: Laundry Washing Liquids Fabric Conditioners, SMART L1: Laundry, SMART L1 Sub: Bleachings',
+    'Fabric Solutions - FSO (Bars): Laundry Soap Bars -> TRAX: Bar Soap, SMART L1: Laundry',
+    'Oral care - ORA (Toothpaste): Toothpaste -> TRAX: Toothpaste, SMART L1: Toothpaste, SMART L1 Sub: Toothpaste',
+    'Oral care - ORA (Toothbrush): Manual Toothbrushes -> TRAX: Toothbrush, SMART L1: Toothbrush, SMART L1 Sub: Toothbrush',
+    'Savoury - SAV (Cubes / Herbs&Spices / Mchuzi Mix): Seasoning /Cubes, Spices /Herbs&Spices, Gravy/Stock Seasoning Mixes (Mchuzi Mix) -> TRAX: Salt, Spices & Seasoning, SMART L1: Salt, Spices & Seasoning',
+    'Skin Care - SCA (Lotions / Face Cream / Petroleum jelly): Body Moisturizing Lotion, Body Oil, Face Cream, Petroleum jelly -> TRAX: Face & Body Care, SMART L1: Face & Body Care',
+    'Skin Cleansing -SCL (Toilet Bar soaps / Hand wash / Sanitizers): Beauty Soap Bars/ Toilet Bar soaps, Hand Wash, Sanitizer -> TRAX: Face & Body Care, SMART L1: Face & Body Care',
+    'Home & Hygiene - HYG (Toilet cleaners): Toilet cleaner liquid -> TRAX: Bathroom Cleaners & Cleaning Accessories, SMART L1: Household Care, SMART L1 Sub: Toilet cleaners',
+    'Home & Hygiene - HYG (Dishwashing Liquid / Dishwashing Paste / Sourcers): Dishwashing products hand (liquids, powders and pastes) -> TRAX: Dishwashing Products, SMART L1: Household Care, SMART L1 Sub: Dishwashing Liquids / Pastes / Powders',
+  ],
+  outOfScopeList: [
+    'Hair Care & Hair Styling (Shampoos, Conditioners, Hair Oils, Hair Dyes, Hair Masks)',
+    'Beverages, Tea, Coffee & Juices (Tea bags, instant coffee, soft drinks, sodas, juices, water, alcohol)',
+    'Confectionery, Biscuits, Chips & Ice Cream (Chocolates, biscuits, snacks, ice cream)',
+    'Mouthwash, Electric Toothbrushes & Denture Cleansers (Only Toothpaste and Manual Toothbrushes are in scope)',
+    'Auto Dishwashing Tablets/Capsules (Only hand dishwashing liquids, powders, pastes & sourcers are in scope)',
+    'Baby Diapers, Feminine Pads & Tampons',
+    'Medicines, Pharmaceuticals & Tobacco',
+  ],
+  rules: [
+    // 1. Deodorants and Fragrances - DEO (Aerosols)
+    {
+      id: 'unilever-ke-deo-aerosols',
+      scopeCategory: 'Deodorants and Fragrances - DEO',
+      traxCategory: 'APDO',
+      clientCategory: 'Deodorants and Fragrances - DEO',
+      clientSubcategories: ['Aerosols'],
+      smartL1List: ['APDO', 'Body Sprays (Female&Male)'],
+      smartL1Subcategories: ['APDO - Spray'],
+      inScopeProducts: ['Body Sprays (Female&Male)'],
+      notes: 'Client subcategory: Aerosols | SMART L1 Subcategories: APDO - Spray | In-Scope: Body Sprays (Female&Male).',
+    },
+    // 2. Deodorants and Fragrances - DEO (Roll on)
+    {
+      id: 'unilever-ke-deo-rollon',
+      scopeCategory: 'Deodorants and Fragrances - DEO',
+      traxCategory: 'APDO',
+      clientCategory: 'Deodorants and Fragrances - DEO',
+      clientSubcategories: ['Roll on'],
+      smartL1List: ['APDO', 'Female Deodorant / roll on', "Men's Deodorant / roll on"],
+      smartL1Subcategories: ['APDO - Roll on'],
+      inScopeProducts: ['Female Deodorant / roll on', "Men's Deodorant / roll on"],
+      notes: 'Client subcategory: Roll on | SMART L1 Subcategories: APDO - Roll on | In-Scope: Female Deodorant / roll on, Men\'s Deodorant / roll on.',
+    },
+    // 3. Fabric Solutions - FSO (Handwash / Auto powder)
+    {
+      id: 'unilever-ke-fso-powder',
+      scopeCategory: 'Fabric Solutions - FSO',
+      traxCategory: 'Laundry washing powder',
+      clientCategory: 'Fabric Solutions - FSO',
+      clientSubcategories: ['Handwash', 'Auto powder'],
+      smartL1List: ['Laundry', 'Laundry washing powder (handwash/autopowder)'],
+      smartL1Subcategories: ['Washing Powder Packets & Bags'],
+      inScopeProducts: ['Laundry washing powder (handwash/autopowder)'],
+      notes: 'Client subcategory: Handwash, Auto powder | SMART L1 Subcategories: Washing Powder Packets & Bags.',
+    },
+    // 4. Fabric Solutions - FSO (Jars)
+    {
+      id: 'unilever-ke-fso-jars',
+      scopeCategory: 'Fabric Solutions - FSO',
+      traxCategory: 'Laundry washing powder',
+      clientCategory: 'Fabric Solutions - FSO',
+      clientSubcategories: ['Jars'],
+      smartL1List: ['Laundry', 'Washing Powder Jars'],
+      smartL1Subcategories: ['Washing Powder Jars'],
+      inScopeProducts: ['Washing Powder Jars'],
+      notes: 'Client subcategory: Jars | SMART L1 Subcategories: Washing Powder Jars.',
+    },
+    // 5. Fabric Solutions - FSO (Bleach)
+    {
+      id: 'unilever-ke-fso-bleach',
+      scopeCategory: 'Fabric Solutions - FSO',
+      traxCategory: 'Laundry Washing Liquids Fabric Conditioners',
+      clientCategory: 'Fabric Solutions - FSO',
+      clientSubcategories: ['Bleach'],
+      smartL1List: ['Laundry', 'Stain Remover / Bleach'],
+      smartL1Subcategories: ['Bleachings'],
+      inScopeProducts: ['Stain Remover / Bleach'],
+      notes: 'Client subcategory: Bleach | SMART L1 Subcategories: Bleachings.',
+    },
+    // 6. Fabric Solutions - FSO (Bars)
+    {
+      id: 'unilever-ke-fso-bars',
+      scopeCategory: 'Fabric Solutions - FSO',
+      traxCategory: 'Bar Soap',
+      clientCategory: 'Fabric Solutions - FSO',
+      clientSubcategories: ['Bars'],
+      smartL1List: ['Laundry', 'Laundry Soap Bars'],
+      smartL1Subcategories: ['-'],
+      inScopeProducts: ['Laundry Soap Bars'],
+      notes: 'Client subcategory: Bars | SMART L1 Subcategories: - | In-Scope: Laundry Soap Bars.',
+    },
+    // 7. Oral care - ORA (Toothpaste)
+    {
+      id: 'unilever-ke-ora-toothpaste',
+      scopeCategory: 'Oral care - ORA',
+      traxCategory: 'Toothpaste',
+      clientCategory: 'Oral care - ORA',
+      clientSubcategories: ['Toothpaste'],
+      smartL1List: ['Toothpaste'],
+      smartL1Subcategories: ['Toothpaste'],
+      inScopeProducts: ['Toothpaste'],
+      notes: 'Client subcategory: Toothpaste | SMART L1 Subcategories: Toothpaste.',
+    },
+    // 8. Oral care - ORA (Toothbrush)
+    {
+      id: 'unilever-ke-ora-toothbrush',
+      scopeCategory: 'Oral care - ORA',
+      traxCategory: 'Toothbrush',
+      clientCategory: 'Oral care - ORA',
+      clientSubcategories: ['Toothbrush'],
+      smartL1List: ['Toothbrush', 'Manual Toothbrushes'],
+      smartL1Subcategories: ['Toothbrush'],
+      inScopeProducts: ['Manual Toothbrushes'],
+      notes: 'Client subcategory: Toothbrush | SMART L1 Subcategories: Toothbrush | In-Scope: Manual Toothbrushes.',
+    },
+    // 9. Savoury - SAV
+    {
+      id: 'unilever-ke-sav',
+      scopeCategory: 'Savoury - SAV',
+      traxCategory: 'Salt, Spices & Seasoning',
+      clientCategory: 'Savoury - SAV',
+      clientSubcategories: ['Cubes', 'Herbs&Spices', 'Mchuzi Mix'],
+      smartL1List: ['Salt, Spices & Seasoning', 'Seasoning /Cubes', 'Spices /Herbs&Spices', 'Gravy/Stock Seasoning Mixes (Mchuzi Mix)'],
+      smartL1Subcategories: ['-'],
+      inScopeProducts: ['Seasoning /Cubes', 'Spices /Herbs&Spices', 'Gravy/Stock Seasoning Mixes (Mchuzi Mix)'],
+      notes: 'Client subcategory: Cubes, Herbs&Spices, Mchuzi Mix | In-Scope: Seasoning /Cubes, Spices /Herbs&Spices, Gravy/Stock Seasoning Mixes (Mchuzi Mix).',
+    },
+    // 10. Skin Care - SCA
+    {
+      id: 'unilever-ke-sca',
+      scopeCategory: 'Skin Care - SCA',
+      traxCategory: 'Face & Body Care',
+      clientCategory: 'Skin Care - SCA',
+      clientSubcategories: ['Lotions', 'Face Cream', 'Petroleum jelly'],
+      smartL1List: ['Face & Body Care', 'Body Moisturizing Lotion', 'Body Oil', 'Face Cream', 'Petroleum jelly'],
+      smartL1Subcategories: ['-'],
+      inScopeProducts: ['Body Moisturizing Lotion', 'Body Oil', 'Face Cream', 'Petroleum jelly'],
+      notes: 'Client subcategory: Lotions, Face Cream, Petroleum jelly | In-Scope: Body Moisturizing Lotion, Body Oil, Face Cream, Petroleum jelly.',
+    },
+    // 11. Skin Cleansing -SCL
+    {
+      id: 'unilever-ke-scl',
+      scopeCategory: 'Skin Cleansing -SCL',
+      traxCategory: 'Face & Body Care',
+      clientCategory: 'Skin Cleansing -SCL',
+      clientSubcategories: ['Toilet Bar soaps', 'Hand wash', 'Sanitizers'],
+      smartL1List: ['Face & Body Care', 'Beauty Soap Bars/ Toilet Bar soaps', 'Hand Wash', 'Sanitizer'],
+      smartL1Subcategories: ['-'],
+      inScopeProducts: ['Beauty Soap Bars/ Toilet Bar soaps', 'Hand Wash', 'Sanitizer'],
+      notes: 'Client subcategory: Toilet Bar soaps, Hand wash, Sanitizers | In-Scope: Beauty Soap Bars/ Toilet Bar soaps, Hand Wash, Sanitizer.',
+    },
+    // 12. Home & Hygiene - HYG (Toilet cleaners)
+    {
+      id: 'unilever-ke-hyg-toilet',
+      scopeCategory: 'Home & Hygiene - HYG',
+      traxCategory: 'Bathroom Cleaners & Cleaning Accessories',
+      clientCategory: 'Home & Hygiene - HYG',
+      clientSubcategories: ['Toilet cleaners'],
+      smartL1List: ['Household Care', 'Toilet cleaner liquid'],
+      smartL1Subcategories: ['Toilet cleaners'],
+      inScopeProducts: ['Toilet cleaner liquid'],
+      notes: 'Client subcategory: Toilet cleaners | SMART L1 Subcategories: Toilet cleaners | In-Scope: Toilet cleaner liquid.',
+    },
+    // 13. Home & Hygiene - HYG (Dishwashing Products)
+    {
+      id: 'unilever-ke-hyg-dishwashing',
+      scopeCategory: 'Home & Hygiene - HYG',
+      traxCategory: 'Dishwashing Products',
+      clientCategory: 'Home & Hygiene - HYG',
+      clientSubcategories: ['Dishwashing Liquid', 'Dishwashing Paste', 'Sourcers'],
+      smartL1List: ['Household Care', 'Dishwashing products hand (liquids, powders and pastes)'],
+      smartL1Subcategories: ['Dishwashing Liquids', 'Dishwashing Pastes', 'Dishwashing Powders'],
+      inScopeProducts: ['Dishwashing products hand (liquids, powders and pastes)'],
+      notes: 'Client subcategory: Dishwashing Liquid, Dishwashing Paste, Sourcers | SMART L1 Subcategories: Dishwashing Liquids, Dishwashing Pastes, Dishwashing Powders.',
+    },
+  ],
+};
+
 export const DEFAULT_PROJECT_SCOPES: ProjectScope[] = [
+  UNILEVER_KENYA_SCOPE,
   MONDELEZ_KSA_SCOPE,
   BDF_CZ_SCOPE,
   PNG_HU_SCOPE,
@@ -4345,10 +4560,16 @@ export function formatScopeForPrompt(scope: ProjectScope): string {
     output += `- Scope Group / 1st Column: "${r.scopeCategory}"\n`;
     output += `- Trax Category / 2nd Column: "${r.traxCategory}"\n`;
     output += `- Client Category / 3rd Column: "${r.clientCategory}"\n`;
+    if (r.clientSubcategories && r.clientSubcategories.length > 0) {
+      output += `- Client Subcategory Options: ${r.clientSubcategories.join(', ')}\n`;
+    }
     output += `- Smart L1 Options / Last Column:\n`;
     r.smartL1List.forEach(s => {
       output += `  * "${s}"\n`;
     });
+    if (r.smartL1Subcategories && r.smartL1Subcategories.length > 0) {
+      output += `- Smart L1 Subcategory Options: ${r.smartL1Subcategories.join(', ')}\n`;
+    }
     if (r.inScopeProducts && r.inScopeProducts.length > 0) {
       output += `  * In-Scope Products: ${r.inScopeProducts.join(', ')}\n`;
     }
@@ -4382,6 +4603,58 @@ export function getClientCategoriesForTrax(scope: ProjectScope, traxCategory?: s
         .map(r => r.clientCategory)
     )
   );
+}
+
+/**
+ * Helper to get Client Subcategories corresponding to Trax & Client Categories
+ */
+export function getClientSubcategoriesForScope(
+  scope: ProjectScope,
+  traxCategory?: string,
+  clientCategory?: string
+): string[] {
+  if (traxCategory?.toLowerCase() === 'out of scope' || clientCategory?.toLowerCase() === 'out of scope') {
+    return ['Out of Scope'];
+  }
+  let matchedRules = scope.rules;
+  if (traxCategory) {
+    matchedRules = matchedRules.filter(
+      r => r.traxCategory.toLowerCase() === traxCategory.toLowerCase()
+    );
+  }
+  if (clientCategory) {
+    matchedRules = matchedRules.filter(
+      r => r.clientCategory.toLowerCase() === clientCategory.toLowerCase()
+    );
+  }
+  return Array.from(new Set(matchedRules.flatMap(r => r.clientSubcategories || []))).filter(Boolean);
+}
+
+/**
+ * Helper to get Smart L1 Subcategories corresponding to Trax & Client Categories
+ */
+export function getSmartL1SubcategoriesForScope(
+  scope: ProjectScope,
+  traxCategory?: string,
+  clientCategory?: string
+): string[] {
+  if (traxCategory?.toLowerCase() === 'out of scope' || clientCategory?.toLowerCase() === 'out of scope') {
+    return [];
+  }
+  let matchedRules = scope.rules;
+  if (traxCategory) {
+    matchedRules = matchedRules.filter(
+      r => r.traxCategory.toLowerCase() === traxCategory.toLowerCase()
+    );
+  }
+  if (clientCategory) {
+    matchedRules = matchedRules.filter(
+      r => r.clientCategory.toLowerCase() === clientCategory.toLowerCase()
+    );
+  }
+  return Array.from(
+    new Set(matchedRules.flatMap(r => r.smartL1Subcategories || []))
+  ).filter(s => Boolean(s) && s !== '-');
 }
 
 export function getSmartL1Options(

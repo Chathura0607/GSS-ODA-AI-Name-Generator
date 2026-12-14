@@ -16,7 +16,9 @@ export interface ProductAttributes {
   scopeCategory?: string; // 1st Column / Scope Group (e.g. "Feinkost & Ketchup (incl Curry Gewürz Ketchup)")
   traxCategory?: string; // 2nd Column / Trax Category (e.g. "Sauces & Condiment")
   clientCategory?: string; // 3rd Column / Client Category (e.g. "Sauces & Ketchup")
+  clientSubcategory?: string; // Client Subcategory (e.g. "Aerosols", "Roll on", "Mchuzi Mix")
   smartL1?: string; // 4th Column / Smart L1 (e.g. "Ketchup", "BBQ Sauce")
+  smartL1Subcategory?: string; // Smart L1 Subcategory (e.g. "APDO - Spray", "Washing Powder Packets & Bags")
 }
 
 export type ProcessingStatus = 'queued' | 'extracting' | 'analyzing' | 'completed' | 'error';
@@ -41,7 +43,9 @@ export interface ProcessedProduct {
   scopeCategory?: string;
   traxCategory?: string;
   clientCategory?: string;
+  clientSubcategory?: string;
   smartL1?: string;
+  smartL1Subcategory?: string;
   notes?: string;
   status: ProcessingStatus;
   errorMessage?: string;

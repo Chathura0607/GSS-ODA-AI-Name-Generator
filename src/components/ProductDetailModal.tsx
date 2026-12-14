@@ -24,7 +24,9 @@ import {
   ProjectScope,
   getUniqueTraxCategories,
   getClientCategoriesForTrax,
+  getClientSubcategoriesForScope,
   getSmartL1Options,
+  getSmartL1SubcategoriesForScope,
 } from '../constants/projectScopes';
 import {
   assembleStandardName,
@@ -63,7 +65,9 @@ export const ProductDetailModal: React.FC<ProductDetailModalProps> = ({
     scopeCategory: product.attributes.scopeCategory || product.scopeCategory || '',
     traxCategory: product.attributes.traxCategory || product.traxCategory || '',
     clientCategory: product.attributes.clientCategory || product.clientCategory || '',
+    clientSubcategory: product.attributes.clientSubcategory || product.clientSubcategory || '',
     smartL1: product.attributes.smartL1 || product.smartL1 || '',
+    smartL1Subcategory: product.attributes.smartL1Subcategory || product.smartL1Subcategory || '',
   });
 
   const [zoom, setZoom] = useState(1);
@@ -76,6 +80,27 @@ export const ProductDetailModal: React.FC<ProductDetailModalProps> = ({
 
   const handleAttributeChange = (field: keyof ProductAttributes, value: string) => {
     const updated = { ...attributes, [field]: value };
+    if (field === 'clientSubcategory' && activeScope && value) {
+      const matched = activeScope.rules.find(r =>
+        r.clientSubcategories?.some(sub => sub.toLowerCase() === value.toLowerCase())
+      );
+      if (matched) {
+        updated.scopeCategory = matched.scopeCategory;
+        updated.traxCategory = matched.traxCategory;
+        updated.clientCategory = matched.clientCategory;
+        updated.smartL1 = matched.smartL1List[0] || updated.smartL1;
+        const subIdx = matched.clientSubcategories?.findIndex(s => s.toLowerCase() === value.toLowerCase()) ?? -1;
+        if (
+          matched.smartL1Subcategories &&
+          subIdx >= 0 &&
+          matched.smartL1Subcategories.length === matched.clientSubcategories?.length
+        ) {
+          updated.smartL1Subcategory = matched.smartL1Subcategories[subIdx];
+        } else if (matched.smartL1Subcategories?.[0]) {
+          updated.smartL1Subcategory = matched.smartL1Subcategories[0];
+        }
+      }
+    }
     setAttributes(updated);
   };
 
@@ -92,7 +117,9 @@ export const ProductDetailModal: React.FC<ProductDetailModalProps> = ({
       scopeCategory: attributes.scopeCategory,
       traxCategory: attributes.traxCategory,
       clientCategory: attributes.clientCategory,
+      clientSubcategory: attributes.clientSubcategory,
       smartL1: attributes.smartL1,
+      smartL1Subcategory: attributes.smartL1Subcategory,
       googleSkuUrl: skuInfo.url || undefined,
       exactProductUrl: attributes.exactProductUrl || undefined,
       updatedAt: Date.now(),
@@ -117,8 +144,14 @@ export const ProductDetailModal: React.FC<ProductDetailModalProps> = ({
   // Scope category options
   const traxOptions = activeScope ? getUniqueTraxCategories(activeScope) : [];
   const clientOptions = activeScope ? getClientCategoriesForTrax(activeScope, attributes.traxCategory) : [];
+  const clientSubOptions = activeScope
+    ? getClientSubcategoriesForScope(activeScope, attributes.traxCategory, attributes.clientCategory)
+    : [];
   const smartL1Options = activeScope
     ? getSmartL1Options(activeScope, attributes.traxCategory, attributes.clientCategory)
+    : [];
+  const smartL1SubOptions = activeScope
+    ? getSmartL1SubcategoriesForScope(activeScope, attributes.traxCategory, attributes.clientCategory)
     : [];
 
   return (
@@ -327,6 +360,71 @@ export const ProductDetailModal: React.FC<ProductDetailModalProps> = ({
                     onChange={e => handleAttributeChange('scopeCategory', e.target.value)}
                     className="w-full px-2.5 py-1.5 bg-slate-900 border border-slate-700 rounded-lg text-slate-200 focus:outline-none focus:border-cyan-500"
                   />
+                </div>
+              </div>
+
+              {/* Client Subcategory & Smart L1 Subcategory Row */}
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+                <div>
+                  <label className="block text-[11px] font-semibold text-fuchsia-300 mb-1">
+                    Client Subcategory
+                  </label>
+                  <div className="flex gap-2">
+                    <input
+                      type="text"
+                      placeholder="e.g. Aerosols, Roll on, Handwash, Mchuzi Mix"
+                      value={attributes.clientSubcategory || ''}
+                      onChange={e => handleAttributeChange('clientSubcategory', e.target.value)}
+                      className="flex-1 px-2.5 py-1.5 bg-slate-900 border border-fuchsia-500/40 rounded-lg text-slate-200 focus:outline-none focus:border-fuchsia-400"
+                    />
+                    {clientSubOptions.length > 0 && (
+                      <select
+                        value=""
+                        onChange={e => {
+                          if (e.target.value) handleAttributeChange('clientSubcategory', e.target.value);
+                        }}
+                        className="px-2 py-1.5 bg-slate-900 border border-slate-700 rounded-lg text-slate-300 text-xs focus:outline-none focus:border-fuchsia-400 max-w-[150px]"
+                      >
+                        <option value="">Pick...</option>
+                        {clientSubOptions.map(sub => (
+                          <option key={sub} value={sub}>
+                            {sub}
+                          </option>
+                        ))}
+                      </select>
+                    )}
+                  </div>
+                </div>
+
+                <div>
+                  <label className="block text-[11px] font-semibold text-teal-300 mb-1">
+                    Smart L1 Subcategory
+                  </label>
+                  <div className="flex gap-2">
+                    <input
+                      type="text"
+                      placeholder="e.g. APDO - Spray, Washing Powder Jars"
+                      value={attributes.smartL1Subcategory || ''}
+                      onChange={e => handleAttributeChange('smartL1Subcategory', e.target.value)}
+                      className="flex-1 px-2.5 py-1.5 bg-slate-900 border border-teal-500/40 rounded-lg text-slate-200 focus:outline-none focus:border-teal-400"
+                    />
+                    {smartL1SubOptions.length > 0 && (
+                      <select
+                        value=""
+                        onChange={e => {
+                          if (e.target.value) handleAttributeChange('smartL1Subcategory', e.target.value);
+                        }}
+                        className="px-2 py-1.5 bg-slate-900 border border-slate-700 rounded-lg text-slate-300 text-xs focus:outline-none focus:border-teal-400 max-w-[150px]"
+                      >
+                        <option value="">Pick...</option>
+                        {smartL1SubOptions.map(sub => (
+                          <option key={sub} value={sub}>
+                            {sub}
+                          </option>
+                        ))}
+                      </select>
+                    )}
+                  </div>
                 </div>
               </div>
 

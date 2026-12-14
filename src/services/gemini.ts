@@ -68,7 +68,9 @@ You MUST return ONLY a valid JSON object with this exact structure:
   "scopeCategory": "Matching Scope Group / 1st column category from the active project scope",
   "traxCategory": "Matching 2nd column Trax Category from the active project scope",
   "clientCategory": "Matching 3rd column Client Category from the active project scope",
+  "clientSubcategory": "Matching Client Subcategory from the active project scope (e.g. Aerosols, Roll on, Handwash, Auto powder, Jars, Bleach, Bars, Mchuzi Mix, Toilet Bar soaps, Toilet cleaners, Dishwashing Liquid), or empty",
   "smartL1": "Matching 4th column Smart L1 specific item from the active project scope",
+  "smartL1Subcategory": "Matching Smart L1 Subcategory from the active project scope (e.g. APDO - Spray, APDO - Roll on, Washing Powder Packets & Bags), or empty",
   "confidenceScore": integer between 0 and 100,
   "notes": "Language detected and brief reason for category classification"
 }`;
@@ -84,7 +86,9 @@ export interface AnalysisResult {
   scopeCategory?: string;
   traxCategory?: string;
   clientCategory?: string;
+  clientSubcategory?: string;
   smartL1?: string;
+  smartL1Subcategory?: string;
   notes: string;
 }
 
@@ -199,10 +203,13 @@ export function resolveScopeCategories(
     brand?: string;
     item?: string;
     flavorOrVariant?: string;
+    containerType?: string;
     scopeCategory?: string;
     traxCategory?: string;
     clientCategory?: string;
+    clientSubcategory?: string;
     smartL1?: string;
+    smartL1Subcategory?: string;
     notes?: string;
   },
   projectScope?: ProjectScope | null
@@ -210,7 +217,9 @@ export function resolveScopeCategories(
   scopeCategory?: string;
   traxCategory?: string;
   clientCategory?: string;
+  clientSubcategory?: string;
   smartL1?: string;
+  smartL1Subcategory?: string;
   projectScopeName?: string;
   notes?: string;
 } {
@@ -219,7 +228,9 @@ export function resolveScopeCategories(
       scopeCategory: parsed.scopeCategory,
       traxCategory: parsed.traxCategory,
       clientCategory: parsed.clientCategory,
+      clientSubcategory: parsed.clientSubcategory,
       smartL1: parsed.smartL1,
+      smartL1Subcategory: parsed.smartL1Subcategory,
       notes: parsed.notes,
     };
   }
@@ -228,13 +239,16 @@ export function resolveScopeCategories(
   let scopeCat = (parsed.scopeCategory || '').trim();
   let traxCat = (parsed.traxCategory || '').trim();
   let clientCat = (parsed.clientCategory || '').trim();
+  let clientSubCat = (parsed.clientSubcategory || '').trim();
   let smartL1Val = (parsed.smartL1 || '').trim();
+  let smartL1SubVal = (parsed.smartL1Subcategory || '').trim();
   let notes = parsed.notes || '';
 
   const brandLower = (parsed.brand || '').toLowerCase();
   const itemLower = (parsed.item || '').toLowerCase();
   const flavorLower = (parsed.flavorOrVariant || '').toLowerCase();
-  const combinedText = `${brandLower} ${itemLower} ${flavorLower}`.toLowerCase();
+  const containerLower = (parsed.containerType || '').toLowerCase();
+  const combinedText = `${brandLower} ${itemLower} ${flavorLower} ${containerLower}`.toLowerCase();
 
   // Special deterministic rule handler for Diageo GR
   if (projectScope.id === 'diageo-gr') {
@@ -1690,6 +1704,328 @@ export function resolveScopeCategories(
       projectScopeName: scopeName,
       notes: (notes ? notes + '. ' : '') + 'Out of Scope: Product does not fall under In-Scope Coffee or Tea for JDE Spain.',
     };
+  }
+
+  // Special deterministic rule handler for Unilever Kenya (UNILEVER_KENYA_SCOPE)
+  if (projectScope.id === 'unilever-ke') {
+    // 1. Strict Out-of-Scope Exclusions for Unilever Kenya:
+    // Hair Care, Hair Styling, Beverages, Confectionery, Auto Dish Tabs, Diapers, Pads, Mouthwash, Tobacco, Medicines
+    if (
+      /\b(shampoo|conditioner|hair oil|hair serum|hair mask|hair color|hair dye|hair gel|hair spray|tea|coffee|soda|cola|pepsi|fanta|sprite|juice|water|beer|wine|spirits|chocolate|biscuit|cookie|chips|crisps|ice cream|mouthwash|electric toothbrush|denture|dishwasher tablet|dishwasher capsule|diaper|pampers|sanitary pad|tampon|cigarette|cigar|tobacco|vape)\b/i.test(
+        combinedText
+      )
+    ) {
+      return {
+        scopeCategory: 'Out of Scope',
+        traxCategory: 'Out of Scope',
+        clientCategory: 'Out of Scope',
+        clientSubcategory: 'Out of Scope',
+        smartL1: 'Out of Scope',
+        smartL1Subcategory: '',
+        projectScopeName: scopeName,
+        notes:
+          (notes ? notes + '. ' : '') +
+          'Out of Scope: Hair care, beverages, confectionery, mouthwash, auto dish tablets, diapers, pads, and tobacco are excluded from Unilever Kenya scope.',
+      };
+    }
+
+    // 2. Deodorants and Fragrances - DEO (Aerosols vs Roll on)
+    if (
+      /\b(deodorant|antiperspirant|body spray|deo spray|roll on|roll-on|aerosol|rexona|axe|sure|shield|nivea deo|dove deo)\b/i.test(
+        combinedText
+      ) ||
+      clientCat.toLowerCase().includes('deo') ||
+      traxCat.toLowerCase() === 'apdo' ||
+      smartL1Val.toLowerCase() === 'apdo'
+    ) {
+      const isRollOn =
+        /\b(roll on|roll-on|rollon|stick)\b/i.test(combinedText) ||
+        clientSubCat.toLowerCase().includes('roll') ||
+        smartL1SubVal.toLowerCase().includes('roll');
+      return {
+        scopeCategory: 'Deodorants and Fragrances - DEO',
+        traxCategory: 'APDO',
+        clientCategory: 'Deodorants and Fragrances - DEO',
+        clientSubcategory: isRollOn ? 'Roll on' : 'Aerosols',
+        smartL1: 'APDO',
+        smartL1Subcategory: isRollOn ? 'APDO - Roll on' : 'APDO - Spray',
+        projectScopeName: scopeName,
+        notes,
+      };
+    }
+
+    // 3. Oral care - ORA (Toothpaste & Toothbrush)
+    if (
+      /\b(toothpaste|tooth paste|pepsodent|close up|closeup|colgate|sensodyne|signal|mentadent)\b/i.test(
+        combinedText
+      ) ||
+      clientSubCat.toLowerCase() === 'toothpaste' ||
+      traxCat.toLowerCase() === 'toothpaste' ||
+      smartL1Val.toLowerCase() === 'toothpaste'
+    ) {
+      return {
+        scopeCategory: 'Oral care - ORA',
+        traxCategory: 'Toothpaste',
+        clientCategory: 'Oral care - ORA',
+        clientSubcategory: 'Toothpaste',
+        smartL1: 'Toothpaste',
+        smartL1Subcategory: 'Toothpaste',
+        projectScopeName: scopeName,
+        notes,
+      };
+    }
+
+    if (
+      /\b(toothbrush|tooth brush|manual toothbrush)\b/i.test(combinedText) ||
+      clientSubCat.toLowerCase() === 'toothbrush' ||
+      traxCat.toLowerCase() === 'toothbrush' ||
+      smartL1Val.toLowerCase() === 'toothbrush'
+    ) {
+      return {
+        scopeCategory: 'Oral care - ORA',
+        traxCategory: 'Toothbrush',
+        clientCategory: 'Oral care - ORA',
+        clientSubcategory: 'Toothbrush',
+        smartL1: 'Toothbrush',
+        smartL1Subcategory: 'Toothbrush',
+        projectScopeName: scopeName,
+        notes,
+      };
+    }
+
+    // 4. Home & Hygiene - HYG (Toilet cleaners & Dishwashing Products)
+    if (
+      /\b(toilet cleaner|domestos|harpic|wc cleaner|bathroom cleaner)\b/i.test(combinedText) ||
+      clientSubCat.toLowerCase().includes('toilet') ||
+      traxCat.toLowerCase().includes('bathroom cleaner')
+    ) {
+      return {
+        scopeCategory: 'Home & Hygiene - HYG',
+        traxCategory: 'Bathroom Cleaners & Cleaning Accessories',
+        clientCategory: 'Home & Hygiene - HYG',
+        clientSubcategory: 'Toilet cleaners',
+        smartL1: 'Household Care',
+        smartL1Subcategory: 'Toilet cleaners',
+        projectScopeName: scopeName,
+        notes,
+      };
+    }
+
+    if (
+      /\b(dishwash|dish wash|dishwashing|dish soap|dish paste|dish powder|scourer|scourers|sourcer|sourcers|vim|axion)\b/i.test(
+        combinedText
+      ) ||
+      clientCat.toLowerCase().includes('hygiene') ||
+      traxCat.toLowerCase().includes('dishwashing') ||
+      smartL1Val.toLowerCase() === 'household care'
+    ) {
+      let dishClientSub = 'Dishwashing Liquid';
+      let dishSmartSub = 'Dishwashing Liquids';
+      if (
+        /\b(sourcer|sourcers|scourer|scouring powder|dishwashing powder|powder|vim)\b/i.test(combinedText) ||
+        clientSubCat.toLowerCase().includes('sourcer')
+      ) {
+        dishClientSub = 'Sourcers';
+        dishSmartSub = 'Dishwashing Powders';
+      } else if (
+        /\b(paste|dishwashing paste)\b/i.test(combinedText) ||
+        clientSubCat.toLowerCase().includes('paste')
+      ) {
+        dishClientSub = 'Dishwashing Paste';
+        dishSmartSub = 'Dishwashing Pastes';
+      }
+      return {
+        scopeCategory: 'Home & Hygiene - HYG',
+        traxCategory: 'Dishwashing Products',
+        clientCategory: 'Home & Hygiene - HYG',
+        clientSubcategory: dishClientSub,
+        smartL1: 'Household Care',
+        smartL1Subcategory: dishSmartSub,
+        projectScopeName: scopeName,
+        notes,
+      };
+    }
+
+    // 5. Fabric Solutions - FSO (Bleach, Bars, Jars, Auto powder, Handwash powder)
+    if (
+      /\b(bleach|jik|stain remover|clorox)\b/i.test(combinedText) ||
+      clientSubCat.toLowerCase() === 'bleach' ||
+      traxCat.toLowerCase().includes('washing liquids')
+    ) {
+      return {
+        scopeCategory: 'Fabric Solutions - FSO',
+        traxCategory: 'Laundry Washing Liquids Fabric Conditioners',
+        clientCategory: 'Fabric Solutions - FSO',
+        clientSubcategory: 'Bleach',
+        smartL1: 'Laundry',
+        smartL1Subcategory: 'Bleachings',
+        projectScopeName: scopeName,
+        notes,
+      };
+    }
+
+    if (
+      /\b(laundry bar|laundry soap|washing bar|multipurpose bar|jamaa|menengai|sunlight bar|ushindi)\b/i.test(
+        combinedText
+      ) ||
+      clientSubCat.toLowerCase() === 'bars' ||
+      traxCat.toLowerCase() === 'bar soap'
+    ) {
+      return {
+        scopeCategory: 'Fabric Solutions - FSO',
+        traxCategory: 'Bar Soap',
+        clientCategory: 'Fabric Solutions - FSO',
+        clientSubcategory: 'Bars',
+        smartL1: 'Laundry',
+        smartL1Subcategory: '-',
+        projectScopeName: scopeName,
+        notes,
+      };
+    }
+
+    if (
+      /\b(omo|sunlight|ariel|persil|toss|laundry powder|washing powder|detergent powder|auto powder|handwash powder)\b/i.test(
+        combinedText
+      ) ||
+      clientCat.toLowerCase().includes('fabric solutions') ||
+      traxCat.toLowerCase().includes('washing powder') ||
+      smartL1Val.toLowerCase() === 'laundry'
+    ) {
+      let fsoSub = 'Handwash';
+      let fsoSmartSub = 'Washing Powder Packets & Bags';
+      if (/\b(jar|jars|plastic container|tub|bucket)\b/i.test(combinedText) || clientSubCat.toLowerCase() === 'jars') {
+        fsoSub = 'Jars';
+        fsoSmartSub = 'Washing Powder Jars';
+      } else if (
+        /\b(auto|automatic|machine)\b/i.test(combinedText) ||
+        clientSubCat.toLowerCase().includes('auto')
+      ) {
+        fsoSub = 'Auto powder';
+      }
+      return {
+        scopeCategory: 'Fabric Solutions - FSO',
+        traxCategory: 'Laundry washing powder',
+        clientCategory: 'Fabric Solutions - FSO',
+        clientSubcategory: fsoSub,
+        smartL1: 'Laundry',
+        smartL1Subcategory: fsoSmartSub,
+        projectScopeName: scopeName,
+        notes,
+      };
+    }
+
+    // 6. Savoury - SAV (Cubes, Herbs&Spices, Mchuzi Mix)
+    if (
+      /\b(mchuzi|royco|knorr|cube|cubes|bouillon|stock|gravy|seasoning|spice|spices|herb|herbs|pilau masala|curry powder|beef cube|chicken cube)\b/i.test(
+        combinedText
+      ) ||
+      clientCat.toLowerCase().includes('savoury') ||
+      traxCat.toLowerCase().includes('salt, spices') ||
+      smartL1Val.toLowerCase().includes('salt, spices')
+    ) {
+      let savSub = 'Cubes';
+      if (/\b(mchuzi|gravy|stew mix)\b/i.test(combinedText) || clientSubCat.toLowerCase().includes('mchuzi')) {
+        savSub = 'Mchuzi Mix';
+      } else if (
+        /\b(herb|herbs|spice|spices|masala|curry|paprika|cinnamon|ginger|turmeric)\b/i.test(combinedText) ||
+        clientSubCat.toLowerCase().includes('herb') ||
+        clientSubCat.toLowerCase().includes('spice')
+      ) {
+        savSub = 'Herbs&Spices';
+      }
+      return {
+        scopeCategory: 'Savoury - SAV',
+        traxCategory: 'Salt, Spices & Seasoning',
+        clientCategory: 'Savoury - SAV',
+        clientSubcategory: savSub,
+        smartL1: 'Salt, Spices & Seasoning',
+        smartL1Subcategory: '-',
+        projectScopeName: scopeName,
+        notes,
+      };
+    }
+
+    // 7. Skin Cleansing -SCL (Toilet Bar soaps, Hand wash, Sanitizers)
+    if (
+      /\b(sanitizer|sanitisers|sanitiser|hand sanitizer|alcohol gel)\b/i.test(combinedText) ||
+      clientSubCat.toLowerCase().includes('sanitizer')
+    ) {
+      return {
+        scopeCategory: 'Skin Cleansing -SCL',
+        traxCategory: 'Face & Body Care',
+        clientCategory: 'Skin Cleansing -SCL',
+        clientSubcategory: 'Sanitizers',
+        smartL1: 'Face & Body Care',
+        smartL1Subcategory: '-',
+        projectScopeName: scopeName,
+        notes,
+      };
+    }
+
+    if (
+      (/\b(hand wash|handwash|liquid soap)\b/i.test(combinedText) && !/\bpowder\b/i.test(combinedText)) ||
+      clientSubCat.toLowerCase() === 'hand wash'
+    ) {
+      return {
+        scopeCategory: 'Skin Cleansing -SCL',
+        traxCategory: 'Face & Body Care',
+        clientCategory: 'Skin Cleansing -SCL',
+        clientSubcategory: 'Hand wash',
+        smartL1: 'Face & Body Care',
+        smartL1Subcategory: '-',
+        projectScopeName: scopeName,
+        notes,
+      };
+    }
+
+    if (
+      /\b(toilet soap|beauty soap|bath soap|bar soap|geisha|lifebuoy|lux|dove bar|dettol soap|imperial leather)\b/i.test(
+        combinedText
+      ) ||
+      clientSubCat.toLowerCase().includes('toilet bar') ||
+      clientCat.toLowerCase().includes('skin cleansing')
+    ) {
+      return {
+        scopeCategory: 'Skin Cleansing -SCL',
+        traxCategory: 'Face & Body Care',
+        clientCategory: 'Skin Cleansing -SCL',
+        clientSubcategory: 'Toilet Bar soaps',
+        smartL1: 'Face & Body Care',
+        smartL1Subcategory: '-',
+        projectScopeName: scopeName,
+        notes,
+      };
+    }
+
+    // 8. Skin Care - SCA (Lotions, Face Cream, Petroleum jelly)
+    if (
+      /\b(petroleum jelly|vaseline|blue seal|blueseal|body lotion|moisturizing lotion|body oil|dawn|nivea lotion|face cream|facial cream|ponds|fair & lovely|glow & lovely|zoe)\b/i.test(
+        combinedText
+      ) ||
+      clientCat.toLowerCase().includes('skin care') ||
+      traxCat.toLowerCase().includes('face & body care') ||
+      smartL1Val.toLowerCase().includes('face & body care')
+    ) {
+      let scaSub = 'Lotions';
+      if (/\b(petroleum jelly|vaseline)\b/i.test(combinedText) || clientSubCat.toLowerCase().includes('petroleum')) {
+        scaSub = 'Petroleum jelly';
+      } else if (
+        /\b(face cream|facial cream|day cream|night cream|ponds|fair & lovely|glow & lovely)\b/i.test(combinedText) ||
+        clientSubCat.toLowerCase().includes('face cream')
+      ) {
+        scaSub = 'Face Cream';
+      }
+      return {
+        scopeCategory: 'Skin Care - SCA',
+        traxCategory: 'Face & Body Care',
+        clientCategory: 'Skin Care - SCA',
+        clientSubcategory: scaSub,
+        smartL1: 'Face & Body Care',
+        smartL1Subcategory: '-',
+        projectScopeName: scopeName,
+        notes,
+      };
+    }
   }
 
   // Special deterministic rule handler for Unilever PT
@@ -3595,7 +3931,9 @@ export function resolveScopeCategories(
       scopeCategory: 'Out of Scope',
       traxCategory: 'Out of Scope',
       clientCategory: 'Out of Scope',
+      clientSubcategory: 'Out of Scope',
       smartL1: 'Out of Scope',
+      smartL1Subcategory: '',
       projectScopeName: scopeName,
       notes,
     };
@@ -3619,6 +3957,17 @@ export function resolveScopeCategories(
     traxCat = ruleMatch.traxCategory;
     clientCat = ruleMatch.clientCategory;
 
+    if (ruleMatch.clientSubcategories && ruleMatch.clientSubcategories.length > 0) {
+      const subMatch = ruleMatch.clientSubcategories.find(
+        s =>
+          clientSubCat &&
+          (s.toLowerCase() === clientSubCat.toLowerCase() ||
+            clientSubCat.toLowerCase().includes(s.toLowerCase()) ||
+            s.toLowerCase().includes(clientSubCat.toLowerCase()))
+      );
+      clientSubCat = subMatch || ruleMatch.clientSubcategories[0];
+    }
+
     const smartL1Match = ruleMatch.smartL1List.find(
       s =>
         smartL1Val &&
@@ -3632,11 +3981,23 @@ export function resolveScopeCategories(
       smartL1Val = ruleMatch.smartL1List[0];
     }
 
+    if (ruleMatch.smartL1Subcategories && ruleMatch.smartL1Subcategories.length > 0) {
+      const subSmartMatch = ruleMatch.smartL1Subcategories.find(
+        s =>
+          smartL1SubVal &&
+          (s.toLowerCase() === smartL1SubVal.toLowerCase() ||
+            smartL1SubVal.toLowerCase().includes(s.toLowerCase()))
+      );
+      smartL1SubVal = subSmartMatch || ruleMatch.smartL1Subcategories[0];
+    }
+
     return {
       scopeCategory: scopeCat,
       traxCategory: traxCat,
       clientCategory: clientCat,
+      clientSubcategory: clientSubCat || undefined,
       smartL1: smartL1Val,
+      smartL1Subcategory: smartL1SubVal || undefined,
       projectScopeName: scopeName,
       notes,
     };
@@ -3646,7 +4007,9 @@ export function resolveScopeCategories(
     scopeCategory: scopeCat || undefined,
     traxCategory: traxCat || undefined,
     clientCategory: clientCat || undefined,
+    clientSubcategory: clientSubCat || undefined,
     smartL1: smartL1Val || undefined,
+    smartL1Subcategory: smartL1SubVal || undefined,
     projectScopeName: scopeName,
     notes,
   };
@@ -3699,8 +4062,10 @@ Based on this product image and FMCG classification, you MUST match and assign t
 4. "scopeCategory": If in scope, choose the matching 1st column Scope Category (e.g. "${projectScope.rules[0].scopeCategory}").
 5. "traxCategory": EXACT match for the 2nd column Trax Category from the matching rule (e.g. "${projectScope.rules[0].traxCategory}").
 6. "clientCategory": EXACT match for the 3rd column Client Category from the matching rule (e.g. "${projectScope.rules[0].clientCategory}").
-7. "smartL1": Choose the exact Smart Level1 from the allowed Smart L1 list for the selected category (e.g. "${projectScope.rules[0].smartL1List[0]}").
-8. "projectScopeName": "${projectScope.name}"`;
+7. "clientSubcategory": EXACT match for Client Subcategory if the rule defines clientSubcategories (e.g. "${projectScope.rules[0].clientSubcategories?.[0] || ''}"), or empty string if none.
+8. "smartL1": Choose the exact Smart Level1 from the allowed Smart L1 list for the selected category (e.g. "${projectScope.rules[0].smartL1List[0]}").
+9. "smartL1Subcategory": EXACT match for Smart L1 Subcategory if defined (e.g. "${projectScope.rules[0].smartL1Subcategories?.[0] || ''}"), or empty string if none.
+10. "projectScopeName": "${projectScope.name}"`;
   }
 
   const requestBody = {
@@ -3867,7 +4232,9 @@ Based on this product image and FMCG classification, you MUST match and assign t
   let scopeCategory = (parsed.scopeCategory || '').trim();
   let traxCategory = (parsed.traxCategory || '').trim();
   let clientCategory = (parsed.clientCategory || '').trim();
+  let clientSubcategory = (parsed.clientSubcategory || '').trim();
   let smartL1 = (parsed.smartL1 || '').trim();
+  let smartL1Subcategory = (parsed.smartL1Subcategory || '').trim();
   let projectScopeName = (parsed.projectScopeName || (projectScope ? projectScope.name : '')).trim();
 
   // Normalize categories if a project scope is active using deterministic resolver
@@ -3877,10 +4244,13 @@ Based on this product image and FMCG classification, you MUST match and assign t
         brand: parsed.brand,
         item: parsed.item,
         flavorOrVariant: parsed.flavorOrVariant,
+        containerType,
         scopeCategory,
         traxCategory,
         clientCategory,
+        clientSubcategory,
         smartL1,
+        smartL1Subcategory,
         notes: parsed.notes,
       },
       projectScope
@@ -3889,7 +4259,9 @@ Based on this product image and FMCG classification, you MUST match and assign t
     scopeCategory = scopeResolution.scopeCategory || '';
     traxCategory = scopeResolution.traxCategory || '';
     clientCategory = scopeResolution.clientCategory || '';
+    clientSubcategory = scopeResolution.clientSubcategory || '';
     smartL1 = scopeResolution.smartL1 || '';
+    smartL1Subcategory = scopeResolution.smartL1Subcategory || '';
     projectScopeName = scopeResolution.projectScopeName || projectScope.name;
     if (scopeResolution.notes) {
       parsed.notes = scopeResolution.notes;
@@ -3912,7 +4284,9 @@ Based on this product image and FMCG classification, you MUST match and assign t
     scopeCategory: scopeCategory || undefined,
     traxCategory: traxCategory || undefined,
     clientCategory: clientCategory || undefined,
+    clientSubcategory: clientSubcategory || undefined,
     smartL1: smartL1 || undefined,
+    smartL1Subcategory: smartL1Subcategory || undefined,
   };
 
   const standardName = assembleStandardName(attributes);
@@ -3933,7 +4307,9 @@ Based on this product image and FMCG classification, you MUST match and assign t
     scopeCategory: scopeCategory || undefined,
     traxCategory: traxCategory || undefined,
     clientCategory: clientCategory || undefined,
+    clientSubcategory: clientSubcategory || undefined,
     smartL1: smartL1 || undefined,
+    smartL1Subcategory: smartL1Subcategory || undefined,
     notes: parsed.notes || 'Analyzed via Google Gemini Vision with Simple Google Search AI.',
   };
 }
