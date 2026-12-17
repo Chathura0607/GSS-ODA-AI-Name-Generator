@@ -622,6 +622,354 @@ export function resolveScopeCategories(
     };
   }
 
+  // Special deterministic rule handler for Beiersdorf Russia (BDF_RU)
+  if (projectScope.id === 'bdf-ru') {
+    const isDerma =
+      /\b(eucerin|derma|dermopure|dermocapillaire|atopocontrol|aquaphor|urearepair|hyaluron-filler|elasticity|ph5)\b/i.test(
+        combinedText
+      ) || /^d\s+/i.test(clientCat) || /^d\s+/i.test(clientSubCat);
+    const isMale = /\b(men|men's|man|male|for men|мужск)\b/i.test(combinedText);
+    const isFemale = /\b(female|women|woman|ladies|for women|женск)\b/i.test(combinedText);
+    const isBaby = /\b(baby|infant|babies|newborn|детск|малыш)\b/i.test(combinedText);
+
+    // 1. Strict Out-of-Scope Exclusions:
+    // Food, beverages, oral care, household cleaning/laundry, diapers, menstrual pads, tobacco
+    if (
+      /\b(toothpaste|toothbrush|mouthwash|dental floss|denture|laundry detergent|washing powder|fabric softener|dishwash|toilet cleaner|bleach|diaper|pampers|sanitary pad|tampon|chips|crisps|chocolate|candy|biscuit|soda|cola|beer|wine|spirits|coffee|tea|cigarette|tobacco|vape)\b/i.test(
+        combinedText
+      )
+    ) {
+      return {
+        scopeCategory: 'Out of Scope',
+        traxCategory: 'Out of Scope',
+        clientCategory: 'Out of Scope',
+        clientSubcategory: 'Out of Scope',
+        smartL1: 'Out of Scope',
+        projectScopeName: scopeName,
+        notes:
+          (notes ? notes + '. ' : '') +
+          'Out of Scope: Food, beverages, oral care, household cleaning, diapers, pads, and tobacco are excluded from Beiersdorf RU scope.',
+      };
+    }
+
+    // 2. Lip Balm (LIP / D LIP)
+    if (
+      (/\b(lip balm|lip care|labello|nivea lip|бальзам для губ|гигиеническая помада|помада для губ)\b/i.test(
+        combinedText
+      ) &&
+        !/\blip mask\b/i.test(combinedText)) ||
+      traxCat.toLowerCase() === 'lip balm' ||
+      smartL1Val.toLowerCase() === 'lip balm'
+    ) {
+      return {
+        scopeCategory: isDerma ? 'D LIP' : 'LIP',
+        traxCategory: 'Lip Balm',
+        clientCategory: isDerma ? 'D LIP' : 'LIP',
+        clientSubcategory: isDerma ? 'D LIP' : 'LIP',
+        smartL1: 'Lip Balm',
+        projectScopeName: scopeName,
+        notes,
+      };
+    }
+
+    // 3. Feminine Hygiene (Feminine Intimate Hygiene -> BODY CLEANSING / SOAP)
+    if (
+      /\b(intimate|feminine hygiene|intimate wash|intimate gel|интим|для интимной гигиены)\b/i.test(
+        combinedText
+      ) ||
+      traxCat.toLowerCase() === 'feminine hygiene' ||
+      smartL1Val.toLowerCase() === 'feminine hygiene'
+    ) {
+      return {
+        scopeCategory: 'BODY CLEANSING',
+        traxCategory: 'Feminine Hygiene',
+        clientCategory: 'BODY CLEANSING',
+        clientSubcategory: 'SOAP',
+        smartL1: 'Feminine Hygiene',
+        projectScopeName: scopeName,
+        notes,
+      };
+    }
+
+    // 4. Shaving Gel & Foam (MEN / FEMALE SHAVE)
+    if (
+      /\b(after shave|aftershave|shaving cream|shaving foam|shaving gel|shave gel|shave foam|после бритья|пена для бритья|гель для бритья|крем для бритья)\b/i.test(
+        combinedText
+      ) ||
+      traxCat.toLowerCase().includes('shaving') ||
+      smartL1Val.toLowerCase().includes('shaving') ||
+      clientCat.toLowerCase() === 'female shave'
+    ) {
+      if (isFemale && !isMale) {
+        return {
+          scopeCategory: 'FEMALE SHAVE',
+          traxCategory: 'Shaving Gel & Foam',
+          clientCategory: 'FEMALE SHAVE',
+          clientSubcategory: 'FEMALE SHAVE SOFTWARE',
+          smartL1: 'Shaving Gel & Foam',
+          projectScopeName: scopeName,
+          notes,
+        };
+      }
+      const isAfterShave = /\b(after shave|aftershave|после бритья)\b/i.test(combinedText);
+      const isMenFaceCare =
+        /\b(face|balm|бальзам)\b/i.test(combinedText) &&
+        clientSubCat.toLowerCase().includes('men face');
+      return {
+        scopeCategory: 'MEN',
+        traxCategory: 'Shaving Gel & Foam',
+        clientCategory: 'MEN',
+        clientSubcategory: isAfterShave ? 'AFTER SHAVE' : isMenFaceCare ? 'MEN FACE CARE' : 'SHAVING',
+        smartL1: 'Shaving Gel & Foam',
+        projectScopeName: scopeName,
+        notes,
+      };
+    }
+
+    // 5. Hair Styling (Hair Mousse, Hair Cream, Hair Wax, Hair Spray, Styling Gel)
+    if (
+      /\b(hair mousse|hair cream|hair wax|hair spray|hairspray|styling gel|hair gel|лак для волос|мусс для волос|воск для волос|гель для укладки)\b/i.test(
+        combinedText
+      ) ||
+      traxCat.toLowerCase() === 'hair styling' ||
+      smartL1Val.toLowerCase() === 'hair styling' ||
+      clientSubCat.toLowerCase() === 'hair styling'
+    ) {
+      return {
+        scopeCategory: 'HAIR',
+        traxCategory: 'Hair Styling',
+        clientCategory: 'HAIR',
+        clientSubcategory: 'HAIR STYLING',
+        smartL1: 'Hair Styling',
+        projectScopeName: scopeName,
+        notes,
+      };
+    }
+
+    // 6. DEO / APDO (Deodorant, Body Spray, Perfumes)
+    if (
+      /\b(deodorant|antiperspirant|deo spray|roll-on|roll on|deo stick|body spray|perfume|дезодорант|антиперспирант|парфюм)\b/i.test(
+        combinedText
+      ) ||
+      traxCat.toLowerCase() === 'apdo' ||
+      smartL1Val.toLowerCase() === 'apdo' ||
+      clientCat.toLowerCase() === 'deo'
+    ) {
+      return {
+        scopeCategory: 'DEO',
+        traxCategory: 'APDO',
+        clientCategory: 'DEO',
+        clientSubcategory: isMale ? 'MALE' : 'FEMALE UNISEX',
+        smartL1: 'APDO',
+        projectScopeName: scopeName,
+        notes,
+      };
+    }
+
+    // 7. Sunscreen (SUN -> SUN, AFTER SUN, PROTECTION; note Derma Sunscreen goes to Face / Body Care -> D SUN / D SUNSCREENS)
+    if (
+      /\b(sunscreen|sun cream|suncream|sun lotion|sun spray|after sun|sun protection|spf|солнцезащит|после загара|загар)\b/i.test(
+        combinedText
+      ) ||
+      traxCat.toLowerCase() === 'sunscreen' ||
+      smartL1Val.toLowerCase() === 'sunscreen'
+    ) {
+      if (isDerma) {
+        return {
+          scopeCategory: 'D SUN',
+          traxCategory: 'Face / Body Care',
+          clientCategory: 'D SUN',
+          clientSubcategory: 'D SUNSCREENS',
+          smartL1: 'Face / Body Care',
+          projectScopeName: scopeName,
+          notes,
+        };
+      }
+      const sunSub = /\b(after sun|aftersun|после загара)\b/i.test(combinedText)
+        ? 'AFTER SUN'
+        : clientSubCat.toLowerCase() === 'protection'
+        ? 'PROTECTION'
+        : 'SUN';
+      return {
+        scopeCategory: 'SUN',
+        traxCategory: 'Sunscreen',
+        clientCategory: 'SUN',
+        clientSubcategory: sunSub,
+        smartL1: 'Sunscreen',
+        projectScopeName: scopeName,
+        notes,
+      };
+    }
+
+    // 8. Bar Soap (Bar Soap -> BODY CLEANSING / SOAP)
+    if (
+      /\b(bar soap|soap bar|solid soap|beauty soap|туалетное мыло|кусковое мыло)\b/i.test(
+        combinedText
+      ) ||
+      traxCat.toLowerCase() === 'bar soap' ||
+      smartL1Val.toLowerCase() === 'bar soap'
+    ) {
+      return {
+        scopeCategory: 'BODY CLEANSING',
+        traxCategory: 'Bar Soap',
+        clientCategory: 'BODY CLEANSING',
+        clientSubcategory: 'SOAP',
+        smartL1: 'Bar Soap',
+        projectScopeName: scopeName,
+        notes,
+      };
+    }
+
+    // 9. Bath Care (Shampoo, Conditioner, Body Wash, Shower Gel, Shower Cream, Baby Cleansing)
+    if (
+      /\b(shampoo|conditioner|шампунь|кондиционер|бальзам для волос)\b/i.test(combinedText)
+    ) {
+      if (isDerma) {
+        return {
+          scopeCategory: 'D HAIR',
+          traxCategory: 'Bath Care',
+          clientCategory: 'D HAIR',
+          clientSubcategory: 'D SHAMPOOS',
+          smartL1: 'Bath Care',
+          projectScopeName: scopeName,
+          notes,
+        };
+      }
+      if (isBaby) {
+        return {
+          scopeCategory: 'BABY',
+          traxCategory: 'Bath Care',
+          clientCategory: 'BABY',
+          clientSubcategory: 'BABY CLEANSING',
+          smartL1: 'Bath Care',
+          projectScopeName: scopeName,
+          notes,
+        };
+      }
+      return {
+        scopeCategory: 'HAIR',
+        traxCategory: 'Bath Care',
+        clientCategory: 'HAIR',
+        clientSubcategory: 'HAIR CARE',
+        smartL1: 'Bath Care',
+        projectScopeName: scopeName,
+        notes,
+      };
+    }
+
+    if (
+      /\b(body wash|shower gel|shower cream|гель для душа|крем-гель для душа|крем для душа)\b/i.test(
+        combinedText
+      ) ||
+      traxCat.toLowerCase() === 'bath care' ||
+      smartL1Val.toLowerCase() === 'bath care'
+    ) {
+      if (isBaby) {
+        return {
+          scopeCategory: 'BABY',
+          traxCategory: 'Bath Care',
+          clientCategory: 'BABY',
+          clientSubcategory: 'BABY CLEANSING',
+          smartL1: 'Bath Care',
+          projectScopeName: scopeName,
+          notes,
+        };
+      }
+      if (isDerma) {
+        return {
+          scopeCategory: 'D BODY CLEANSING',
+          traxCategory: 'Bath Care',
+          clientCategory: 'D BODY CLEANSING',
+          clientSubcategory: 'D BATH / SHOWER',
+          smartL1: 'Bath Care',
+          projectScopeName: scopeName,
+          notes,
+        };
+      }
+      if (isMale) {
+        return {
+          scopeCategory: 'MEN',
+          traxCategory: 'Bath Care',
+          clientCategory: 'MEN',
+          clientSubcategory: 'BATH SHOWER',
+          smartL1: 'Bath Care',
+          projectScopeName: scopeName,
+          notes,
+        };
+      }
+      return {
+        scopeCategory: 'BODY CLEANSING',
+        traxCategory: 'Bath Care',
+        clientCategory: 'BODY CLEANSING',
+        clientSubcategory: 'BATH SHOWER',
+        smartL1: 'Bath Care',
+        projectScopeName: scopeName,
+        notes,
+      };
+    }
+
+    // 10. Face / Body Care (Hand, Foot, Body, Face Care, Face Cleansing, Masks, Derma D FACE / D BODY)
+    if (
+      /\b(hand cream|hand balm|hand mask|foot cream|foot scrub|foot mask|body butter|body oil|body lotion|moisturizing|talcum powder|крем для рук|крем для ног|масло для тела|бальзам для рук|тальк)\b/i.test(
+        combinedText
+      ) ||
+      clientCat.toLowerCase() === 'hand body' ||
+      clientCat.toLowerCase() === 'd body'
+    ) {
+      if (isDerma) {
+        const isHand = /\b(hand|рук)\b/i.test(combinedText);
+        return {
+          scopeCategory: 'D BODY',
+          traxCategory: 'Face / Body Care',
+          clientCategory: 'D BODY',
+          clientSubcategory: isHand ? 'D HAND CARE' : 'D BODY CARE',
+          smartL1: 'Face / Body Care',
+          projectScopeName: scopeName,
+          notes,
+        };
+      }
+      const isHandOnly = /\b(hand cream|hand balm|hand mask|крем для рук)\b/i.test(combinedText);
+      return {
+        scopeCategory: 'HAND BODY',
+        traxCategory: 'Face / Body Care',
+        clientCategory: 'HAND BODY',
+        clientSubcategory: isHandOnly ? 'HAND' : 'BODY INCL. APC',
+        smartL1: 'Face / Body Care',
+        projectScopeName: scopeName,
+        notes,
+      };
+    }
+
+    // Face Cleansing / Acne / Face Care fallback
+    const isCleansing =
+      /\b(face cleansing|face wash|facial wash|micellar|cleanser|scrub|toner|wipes|removing sheet|умывания|мицелляр|скраб для лица|тоник)\b/i.test(
+        combinedText
+      );
+    const isAcne = /\b(acne|anti-blemish|blemish|dermopure|акне|от прыщей)\b/i.test(combinedText);
+
+    if (isDerma) {
+      return {
+        scopeCategory: 'D FACE',
+        traxCategory: 'Face / Body Care',
+        clientCategory: 'D FACE',
+        clientSubcategory: isAcne ? 'D ACNE' : isCleansing ? 'D FACE CLEANSING' : 'D FACE CARE',
+        smartL1: 'Face / Body Care',
+        projectScopeName: scopeName,
+        notes,
+      };
+    }
+
+    return {
+      scopeCategory: 'FACE',
+      traxCategory: 'Face / Body Care',
+      clientCategory: 'FACE',
+      clientSubcategory: isCleansing ? 'FACE CLEANSING' : 'FACE CARE',
+      smartL1: 'Face / Body Care',
+      projectScopeName: scopeName,
+      notes,
+    };
+  }
+
   // Special deterministic rule handler for Beiersdorf Czech Republic (BDF_CZ)
   if (projectScope.id === 'bdf-cz') {
     // 1. Strict Out-of-Scope Exclusions for BDF_CZ:

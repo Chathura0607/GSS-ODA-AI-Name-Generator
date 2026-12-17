@@ -32,6 +32,7 @@ interface LoginScreenProps {
 }
 
 const SUPPORTED_SCOPES = [
+  { name: 'Beiersdorf RU', tag: 'Skin, Hair, Sun & Shave Care', color: 'from-cyan-600/20 to-blue-600/20 text-cyan-300 border-cyan-500/30' },
   { name: 'Unilever Kenya', tag: 'DEO, FSO, Oral & Skin Care', color: 'from-emerald-600/20 to-cyan-600/20 text-emerald-300 border-emerald-500/30' },
   { name: 'Mondelez KSA', tag: 'Cookies, Chocolate & Cheese', color: 'from-purple-600/20 to-indigo-600/20 text-purple-300 border-purple-500/30' },
   { name: 'Beiersdorf CZ', tag: 'Face, Body & Sun Care', color: 'from-blue-600/20 to-indigo-600/20 text-sky-300 border-sky-500/30' },
